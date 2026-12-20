@@ -1,0 +1,7 @@
+{
+  "master": 84671,
+  "query": "固定观察量后，偏重布局和构筑的混合玩家是否会保留后手机会？",
+  "presets": {"duo":[2,3]},
+  "tastes":{"hybrid":{"label":"布局与构筑","mix":{"strategy":2,"draft":1}}},
+  "holdout":"custom-01"
+}

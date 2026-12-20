@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'none'; connect-src 'none'">
+<title>同一个起点 · 配对复盘</title>
+<link rel="stylesheet" href="pairs.css">
+<script defer src="cases.js"></script><script defer src="pairs.js"></script>
+</head>
+<body>
+<header><nav><strong><svg width="27" height="27" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#087259"/><path d="M8 24V9l8 8L25 6v18" fill="none" stroke="white" stroke-width="2.5"/><circle cx="8" cy="24" r="3" fill="#ffce54"/></svg> 试玩实验室</strong><span id="ident"></span><a id="mainlink" hidden>返回实验总览 ↗</a></nav></header>
+<main>
+<section class="hero">
+<div><small id="kind">独立复核</small>
+<h1>同一个起点，哪里走出了两条路？</h1>
+<p>把两次操作并排。先看何时改变选择，再看这次变化带来了什么。后续选择也可能改变，整局胜负不能归因于这一步。</p></div>
+<div class="jump"><label for="factor">比较条件</label><select id="factor"></select><a href="../paired.csv">下载配对表 ↓</a></div>
+</section>
+<section id="filters">
+<label>能力<select id="ability"></select></label>
+<label>偏好<select id="taste"></select></label>
+<label>身份<input type="search" id="person" maxlength="118" placeholder="输入 ID 或片段"></label>
+<label>结果<select id="direction"></select></label>
+<label id="roundbox">轮次<select id="round"></select></label>
+<button id="clear">重置</button>
+</section>
+<section id="summary" aria-live="polite"></section>
+<p class="hint">筛选区按当前配对行计数。同一人可能出现多次。统计区间和等权差见 <a href="../summary.json">完整数据 ↗</a>。达成只算正常胜负，进度按原场景定义。</p>
+<div class="split">
+<section class="list">
+<div class="row"><h2>配对记录</h2><button id="step" title="选择下一对">下一对 →</button></div>
+<div id="choices"></div>
+<div class="row"><button id="prev">上一页</button><output id="pages"></output><button id="next">下一页</button></div>
+</section>
+<section id="focus"><h2>首次分歧</h2><p>正在从本地读取对应的两场记录。</p></section>
+</div>
+<footer>数据与脚本都在本地。本页只对照公开观察相同的首个不同输入，不推断真人动机和偏好。<a href="../plan.json">复核方案 ↗</a></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,178 @@
+{
+  "version": "2026.12-a",
+  "master": 263519,
+  "scenario": "default",
+  "log": "full",
+  "workers": 3,
+  "step_cap": 520,
+  "wall_seconds": 40,
+  "max_repeats": 10,
+  "softlock": 6,
+  "forced": true,
+  "freeze": false,
+  "presets": {
+    "smoke": [
+      1,
+      2
+    ],
+    "pilot": [
+      3,
+      5
+    ],
+    "full": [
+      20,
+      25
+    ]
+  },
+  "abilities": {
+    "learn": {
+      "label": "入门",
+      "attention": 3,
+      "notice": 0.5,
+      "plan": 0,
+      "width": 0,
+      "capacity": 9,
+      "rate": 0.19,
+      "forget": 0.77,
+      "error": 0.1,
+      "delay": 430,
+      "temp": 0.9
+    },
+    "usual": {
+      "label": "普通",
+      "attention": 7,
+      "notice": 0.72,
+      "plan": 0,
+      "width": 0,
+      "capacity": 18,
+      "rate": 0.25,
+      "forget": 0.87,
+      "error": 0.055,
+      "delay": 305,
+      "temp": 0.67
+    },
+    "tactic": {
+      "label": "熟练",
+      "attention": 12,
+      "notice": 0.89,
+      "plan": 5,
+      "width": 5,
+      "capacity": 36,
+      "rate": 0.32,
+      "forget": 0.95,
+      "error": 0.027,
+      "delay": 210,
+      "temp": 0.43
+    },
+    "expert": {
+      "label": "高手",
+      "attention": 23,
+      "notice": 0.965,
+      "plan": 12,
+      "width": 10,
+      "capacity": 58,
+      "rate": 0.38,
+      "forget": 0.98,
+      "error": 0.01,
+      "delay": 140,
+      "temp": 0.28
+    }
+  },
+  "tastes": {
+    "strategy": {
+      "label": "策略解谜",
+      "weights": [
+        1.7,
+        0.38,
+        0.09,
+        0.22,
+        0.1,
+        0.2
+      ]
+    },
+    "draft": {
+      "label": "肉鸽构筑",
+      "weights": [
+        0.3,
+        1.78,
+        0.22,
+        0.45,
+        0.17,
+        0.12
+      ]
+    },
+    "arcade": {
+      "label": "动作街机",
+      "weights": [
+        0.08,
+        0.26,
+        1.7,
+        0.08,
+        0.1,
+        0.14
+      ]
+    },
+    "adventure": {
+      "label": "叙事探索",
+      "weights": [
+        0.24,
+        0.2,
+        0.09,
+        1.92,
+        0.12,
+        0.25
+      ]
+    },
+    "economy": {
+      "label": "经营收集",
+      "weights": [
+        0.27,
+        0.39,
+        0.06,
+        0.15,
+        1.9,
+        0.2
+      ]
+    },
+    "casual": {
+      "label": "休闲消除",
+      "weights": [
+        0.06,
+        0.05,
+        0.25,
+        0.08,
+        0.19,
+        2
+      ]
+    }
+  },
+  "thresholds": {
+    "version": "pre-1",
+    "competitive": 1.6,
+    "temperature": 1.4,
+    "min_episodes": 4,
+    "min_steps": 6,
+    "novelty_drop": 0.12,
+    "flat_gain": 8,
+    "low_choices": 1.9,
+    "wait": 0.3,
+    "repeat": 0.36,
+    "pattern_share": 0.55,
+    "easy_rate": 0.85,
+    "easy_cost": 0.2,
+    "plan_ceiling": 0.08,
+    "loss_rate": 0.67,
+    "repeat_cause": 0.34,
+    "unexpected": 0.18,
+    "late_failure": 0.55,
+    "avoid": 0.32,
+    "min_people": 3,
+    "interval_clusters": 6
+  },
+  "query": "固定账号进度与游戏种子，保留记忆是否提升未见地图上的目标达成率？",
+  "outcome": "win",
+  "normalize": "预先指定原生达成事件和关卡进度，按人再按群体等权",
+  "holdout": "independent:transfer-v1",
+  "policy_version": "visible-1",
+  "stats_seed": 71091
+}

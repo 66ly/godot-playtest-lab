@@ -1,0 +1,5 @@
+{
+ "master": 920615, "presets": {"exit":[12,12]}, "forced":false,
+ "query":"给定耐心、好奇、终局、意外损失和累计尝试次数，模拟玩家会在第几次重启前停下？",
+ "holdout":"synthetic-retake-v1"
+}

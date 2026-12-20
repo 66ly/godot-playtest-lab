@@ -1,0 +1,11 @@
+{
+ "match":{"project.godot":"Signal Relay Lab","relay.gd":"signal gate_passed"},
+ "copy":["relay.gd","relay.tscn"],"suffixes":[".gd",".tscn"],"fps":60,
+ "default":"signal","primary":["arcade","casual"],"phases":["gate"],
+ "supported":["实时物理、Area2D 碰撞、动作延迟、关卡里程碑","成对目标选择与信号遮挡对照"],
+ "unsupported":["未测音效、触屏、真人反应时","快照通过种子与输入前缀实现"],
+ "scenarios":{"signal":"六次穿门，取五个信标","single":"唯一动作","dual":"两个等值目标",
+ "free":"六个时间窗","demo":"演示版终点","unfinished":"灰盒终点","lock":"强制控制器卡住",
+ "hang":"不返回闸门信号，测试超时","invalid":"故意错发输入","crash":"故意退出隔离进程"},
+ "instructions":"每扇门观察一次，模拟延迟期间保留上一位置。移动以每秒 600 像素进行，接触以真实碰撞确定。收集满 5 个算成功。"
+}

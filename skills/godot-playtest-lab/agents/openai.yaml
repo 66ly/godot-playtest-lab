@@ -1,0 +1,7 @@
+interface:
+  display_name: "Godot 模拟试玩实验室"
+  short_description: "让多档模拟玩家进入真实 Godot 游戏，复盘决策并输出中文报告"
+  brand_color: "#086958"
+  default_prompt: "用 $godot-playtest-lab 试玩指定目录里的 Godot 游戏，给我中文报告和可复盘的玩家、局序与关键决策。"
+policy:
+  allow_implicit_invocation: true

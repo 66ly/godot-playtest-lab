@@ -1,0 +1,15 @@
+{
+  "master": 48317,
+  "presets": {
+    "check": [
+      12,
+      5
+    ]
+  },
+  "freeze": true,
+  "scenario_options": {
+    "duration": 42,
+    "warning": false
+  },
+  "query": "在相同的闸门序列里，提前显示信标位置能提高达成率吗？"
+}

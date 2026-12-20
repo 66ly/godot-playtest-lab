@@ -1,0 +1,14 @@
+{
+  "version": "discovery-v1",
+  "discovery_replicas": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  "confirmation_replicas": [10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+  "enough_blocks": 6,
+  "milestone": {"repeat_actions": 3, "familiar_share": 0.5, "bottleneck_losses": 2},
+  "retry": {
+    "min_exposed": 15,
+    "min_conditional_failure": 0.35,
+    "min_reach": 0.25,
+    "min_progress": 0.50
+  },
+  "crossover": {"min_n": 6, "min_effect": 0.08}
+}

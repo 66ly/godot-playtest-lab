@@ -1,0 +1,17 @@
+; Original local test fixture. Offline and keyboard playable.
+config_version=5
+
+[application]
+config/name="Signal Relay Lab"
+run/main_scene="res://relay.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+
+[display]
+window/size/viewport_width=720
+window/size/viewport_height=420
+
+[physics]
+common/physics_ticks_per_second=60
+
+[rendering]
+renderer/rendering_method="gl_compatibility"

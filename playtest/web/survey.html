@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>两段试玩 · 我的感受</title>
+<style>
+:root{color-scheme:light;--ink:#143b34;--muted:#4d6861;--accent:#086956;--bg:#f0f4ef;--line:#d6e3dd}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink)}
+main{width:min(670px,94%);margin:clamp(15px,5vh,80px) auto 36px}
+header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding:0 4px 20px}.name{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:.04em}
+.mode,.note,.small,footer,.bounds{font-size:13px;color:var(--muted)}
+.mode{padding:3px 10px;border:1px solid #bccfc6;border-radius:40px}
+.sheet{padding:clamp(17px,4vw,37px);background:white;border-radius:22px;border:1px solid var(--line);box-shadow:0 12px 26px #163f3107}
+#bar{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:0;margin:0 0 24px}
+#bar i{height:5px;border-radius:4px;background:#e8efeb}#bar i.filled{background:var(--accent)}
+#stage{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.13em}
+h1{margin:6px 0 8px;font-size:clamp(24px,4.9vw,33px);line-height:1.33;letter-spacing:-.025em}
+h1:focus{outline:none}p{margin:0 0 14px;color:var(--muted)}
+fieldset{margin:20px 0 0;border:0;min-width:0;padding:0;position:relative}
+legend{font-weight:640;padding:0;max-width:calc(100% - 56px)}.seven{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,1vw,8px);margin-top:10px}
+label{display:block;position:relative;cursor:pointer;user-select:none}label input{position:absolute;opacity:0;width:1px;height:1px;left:45%;top:45%}
+label span{display:flex;align-items:center;justify-content:center;min-height:47px;border-radius:10px;border:1px solid #c1d5cc;background:#f9fbfa;font-weight:600;transition:background .1s}
+label input:checked+span{color:white;background:var(--accent);border-color:var(--accent)}
+input:focus-visible+span,button:focus-visible,a:focus-visible{outline:3px solid #d1982b;outline-offset:3px}
+.prefs{display:grid;grid-template-columns:repeat(2,1fr);gap:11px;margin:10px 0}
+.prefs span{min-height:64px;text-align:center;padding:9px}
+.bounds{display:flex;justify-content:space-between;margin-top:4px}
+button,a{font:inherit;border:0;color:var(--accent);cursor:pointer;padding:0;background:none;font-weight:650}
+#next,#save{background:var(--accent);color:white;border-radius:11px;padding:12px 23px;text-decoration:none;text-align:center}
+#next:disabled{opacity:.43;cursor:not-allowed}
+#bottom{border-top:1px solid var(--line);margin-top:26px;padding-top:20px}
+.delete{font-size:13px;padding:3px 2px;margin:0;position:absolute;right:0;top:-29px;font-weight:450}
+.delete:disabled{color:#688077;visibility:hidden}
+footer{margin:16px 4px 0;align-items:start}footer span{max-width:80%}footer button{font-size:13px}
+.pause{margin:18px auto 12px;border-radius:15px;background:#f1f7f4;display:grid;min-height:144px;place-items:center;padding:24px;gap:8px;text-align:center}
+.pause b{font-size:19px}#links{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(hover:hover){label input:not(:checked)+span:hover{border-color:var(--accent);background:#edf6f1}}
+@media(max-width:530px){main{width:95%}.sheet{padding:18px 14px}#bottom{flex-direction:column-reverse;align-items:stretch;text-align:center}.small{font-size:12px}header{padding-bottom:14px}.mode{font-size:12px}.prefs{grid-template-columns:1fr;gap:7px}.prefs span{min-height:49px}#bar{margin-bottom:18px}label span{min-height:44px}#links{justify-content:center}footer span{max-width:72%}p{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="name"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#086956"/><path d="M6 12h6m-3-3v6m5 6h5m3-9h.1m3 4h.1" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>两段试玩</div>
+<span class="mode">@@name@@</span>
+</header>
+<section class="sheet">
+<div id="bar" aria-hidden="true"></div>
+<div id="stage"></div>
+<h1 id="headline" tabindex="-1"></h1>
+<p id="info"></p>
+<div id="panel"></div>
+<div class="row" id="bottom">
+<span class="small" id="hint"></span><button id="next" type="button">继续</button>
+</div>
+</section>
+<noscript>请在支持本地脚本的浏览器中打开。本页不需联网。</noscript>
+<footer><span>这份问卷不联网，也不要求姓名。完成后可自行保存文件。关闭或刷新页面会清除未导出的回答。</span><button type="button" id="clear">清空重填</button></footer>
+</main>
+<script>
+'use strict';
+const ticket='@@ticket@@',source='@@mode@@',schema='local-pair-v1';
+const id=k=>document.getElementById(k);
+const words={
+ expectation:['你有多期待接下来的体验？','完全不期待','非常期待'],
+ fun:['这段玩起来有多有趣？','完全没意思','非常有趣'],
+ challenge:['这段对你有多大挑战？','没有挑战','挑战很大'],
+ frustration:['你感到多大程度的挫败？','完全没有','非常强烈'],
+ replay:['你现在有多想再玩一次？','完全不想','非常想']
+};
+const preference=[['first','更喜欢第一段'],['second','更喜欢第二段'],['tie','两段同样喜欢'],['neither','没有明确偏好']];
+const fields=['fun','challenge','frustration','replay'];
+let step=0,link='',answers=null;
+const next=id('next');
+function element(tag,attrs={},text=''){
+ const node=document.createElement(tag);
+ for(const [key,value]of Object.entries(attrs))node.setAttribute(key,value);
+ node.textContent=text;return node;
+}
+function radio(name,value,text){
+ const label=element('label');
+ label.append(element('input',{type:'radio',name,value}),element('span',{},text));
+ return label;
+}
+function rating(key,part){
+ const [prompt,left,right]=words[key];
+ const set=element('fieldset'),g=element('div',{class:'seven'});
+ const reset=element('button',{type:'button',class:'delete','aria-label':'清除'+prompt},'清除');
+ reset.disabled=true;reset.onclick=()=>{for(const item of g.querySelectorAll('input'))item.checked=false;answers[part][key]=null;reset.disabled=true;g.querySelector('input').focus()};
+ for(let i=1;i<8;i++)g.append(radio(key,String(i),String(i)));
+ g.onchange=e=>{answers[part][key]=Number(e.target.value);reset.disabled=false};
+ const bounds=element('div',{class:'bounds'});bounds.append(element('span',{},left),element('span',{},right));
+ set.append(element('legend',{},prompt),reset,g,bounds);return set;
+}
+function start(){
+ if(link)URL.revokeObjectURL(link);
+ const empty=()=>({expectation:null,fun:null,challenge:null,frustration:null,replay:null});
+ answers={schema,ticket,source,first:empty(),second:empty(),choice:null};
+ link='';step=0;draw();
+}
+function draw(){
+ const title=id('headline'),info=id('info'),panel=id('panel'),hint=id('hint'),bar=id('bar');
+ const num=step<3?'一':'二',part=step<3?'first':'second';
+ const k=[1,1,2,3,3,4,5,5][step];bar.replaceChildren();
+ for(let i=1;i<=5;i++)bar.append(element('i',{class:i<=k?'filled':''}));
+ id('stage').textContent=step>=6?'两段体验　/　05':('第'+num+'段　/　0'+k);
+ panel.replaceChildren();next.disabled=false;id('bottom').hidden=false;
+ if(step===0||step===3){
+  title.textContent='开始第'+num+'段之前';
+  info.textContent=step===0?'接下来请依次体验两段游戏。先记录此刻的期待，再去玩。':'先想想你对第二段的期待，确认后再开始。';
+  panel.append(rating('expectation',part));hint.textContent='可留空。确认后会锁定这一项。';
+  next.textContent='确认，去试玩';
+ }else if(step===1||step===4){
+  title.textContent='现在请玩第'+num+'段';
+  info.textContent='保持这个页面打开，切换到安排好的游戏。完成这一段后再回来。';
+  const card=element('div',{class:'pause'});
+  card.append(element('b',{},'进行第'+num+'段试玩'),element('span',{class:'note'},'问卷会留在这里，游戏不会由页面自动打开。'));
+  panel.append(card);hint.textContent='只在已经玩过这一段后继续。';
+  next.textContent='玩好了，填写感受';
+ }else if(step===2||step===5){
+  title.textContent='第'+num+'段玩下来，感觉如何？';
+  info.textContent='每行选一个数字。没有合适的选项也可以留空。';
+  for(const field of fields)panel.append(rating(field,part));
+  hint.textContent='只评价刚刚玩完的这一段。';
+  next.textContent=step===2?'记录，准备第二段':'记录，比较两段';
+ }else if(step===6){
+  title.textContent='你更喜欢哪一段？';info.textContent='选最接近你真实想法的一项。';
+  const set=element('fieldset');set.append(element('legend',{class:'small'},'整体偏好'));
+  const g=element('div',{class:'prefs'});
+  for(const pair of preference)g.append(radio('choice',...pair));
+  next.disabled=true;g.onchange=e=>{answers.choice=e.target.value;next.disabled=false};
+  set.append(g);panel.append(set);
+  hint.textContent='可以选择同样喜欢或没有偏好。';next.textContent='完成问卷';
+ }else{
+  id('bottom').hidden=true;title.textContent='填写完成';
+  info.textContent='回答只在本页内存中。保存后可自愿将文件交给组织试玩的人。';
+  link=URL.createObjectURL(new Blob([JSON.stringify(answers)],{type:'application/json'}));
+  const box=element('div',{id:'links'});
+  box.append(element('a',{id:'save',href:link,download:'response-'+ticket+'.json'},'保存回答文件'),
+             element('span',{class:'note'},'如需退出，直接关闭页面即可。'));
+  panel.append(box);
+ }
+ title.focus({preventScroll:true});window.scrollTo(0,0);
+}
+next.onclick=e=>{if(e.detail>1||step>=7||next.disabled)return;step++;draw()};
+id('clear').onclick=()=>{if(confirm('清除本页全部回答并从头开始？已经下载的文件将保留。'))start()};
+start();
+</script>
+</body></html>
