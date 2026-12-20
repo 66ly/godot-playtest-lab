@@ -1,18 +1,20 @@
 # Godot Playtest Lab
 
-**English** · [简体中文](README.md)　│　[Download ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip) · [Demo report](demo/README.md#english) · [Adapter example](adapters/relay/pt_adapter.gd) · [Agent interface](docs/agent.md)
+English · [简体中文](README.md)　|　[Download ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip) · [Demo report](demo/README.md#english) · [Example adapter](adapters/relay/pt_adapter.gd) · [Agent guide](docs/agent.md)
 
-Run the same simulated players through a **Godot 4** game, change one design decision, and replay the input that changed the outcome.
+Godot Playtest Lab lets you run the same simulated players through two versions of a Godot 4 game. If a player beats a level they used to lose, you can replay both attempts to see where their choices differed.
 
-**Did they miss the cue, or run out of time?** In the bundled three-lane game Signal Relay, showing the beacon in advance raised the simulated win rate from **2.50%** to **88.75%**. Of 612 missed gates with the cue visible, **270 followed a correct lane input**. In a [follow-up test](demo/README.md#english), extending the timing window alone raised the win rate to **96.25%**.
+In Signal Relay, the sample game, you switch between three lanes to fly through six gates and collect at least five beacons. When the ship misses one, did the player pick the wrong lane or run out of time to get there?
 
-[![Paired Signal Relay traces. With identical 393 ms delays the blind player steers right and takes damage, while the player with advance information heads left and reaches a beacon.](demo/preview.en.png)](demo/README.md#english)
+Showing the positions of the beacon and the hazard in advance raised the simulated win rate from 2.50% to 88.75%. When we checked the replays, we found that **in 270 of the 612 remaining misses, the player had pressed the correct key**. The ship hadn't reached the target lane when it crossed the gate. We kept the cue and [gave players another 0.2 seconds per gate](demo/README.md#english). The win rate rose to 96.25%.
 
-[Read the findings on GitHub](demo/README.md#english) or [download the interactive HTML](https://github.com/66ly/godot-playtest-lab/raw/refs/heads/main/demo/index.html). Open it locally and select **English**. All 1,440 pairs are inside the file. If the browser shows source text, save it as `index.html` or unzip the repository and open `demo/index.html`. No engine or web server needed to explore the demo.
+[![At the same gate, both players take 393 ms to respond. Without a cue, the ship goes right and takes damage. With the cue, it goes left and reaches the beacon.](demo/preview.en.png)](demo/README.md#english)
 
-## Quick start
+[Read the results on GitHub](demo/README.md#english) or [download the interactive report](https://github.com/66ly/godot-playtest-lab/raw/refs/heads/main/demo/index.html) and select **English**. You can step through all 1,440 pairs of runs in your browser, even offline. If the download opens as plain text, save it as `index.html` or unzip the repository and open `demo/index.html`. You don't need Godot or a web server to view it.
 
-Running a game requires **Python 3.9+**, a **standard Godot 4 executable** and a POSIX environment with `resource` and `fcntl`. Tested on macOS with Godot 4.7.1 and Python 3.9 and 3.12. The runtime uses the Python standard library. There are no pip packages, API keys or online services to configure. The bundled comparison is bilingual. The CLI help, full reports and detailed guides are primarily in Chinese.
+## Run the example
+
+Clone the repository and check the published results. The last command uses Python to recalculate both win rates and the confidence interval for the difference. You can run it without installing Godot.
 
 ```sh
 git clone https://github.com/66ly/godot-playtest-lab.git
@@ -20,9 +22,11 @@ cd godot-playtest-lab
 python3 tools/demo.py --check
 ```
 
-Alternatively, [download the ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip) and work from the extracted directory containing `lab.py`. The check recomputes the bundled statistics from gate records using Python alone.
+If you [downloaded the ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip), unzip it and run the last command in the directory that contains `lab.py`.
 
-[Install Godot](https://godotengine.org/download/). The runner looks for `--godot`, the `GODOT` environment variable, `godot4` or `godot` on PATH, then the default macOS application. Set `GODOT` to the absolute path of the executable if needed.
+To run the playtest, you'll need Python 3.9 or later, the [standard edition of Godot 4](https://godotengine.org/download/) and a POSIX system with the `resource` and `fcntl` modules. We tested on macOS with Godot 4.7.1 and Python 3.9 and 3.12. The runner uses only the Python standard library and runs locally, so you don't need pip packages, API keys or an online service. The demo is bilingual. Most of the command help, full reports and detailed guides are in Chinese.
+
+If the runner can't find Godot, set `GODOT` to the absolute path of the executable. The runner checks the command-line flag `--godot` first, then `GODOT`, then `godot4` and `godot` on PATH. On macOS it also checks the default app location.
 
 ```sh
 python3 lab.py doctor --project fixtures/relay --steps 6
@@ -30,23 +34,25 @@ python3 lab.py play --project fixtures/relay --preset smoke \
   --id relay-smoke --workers 2 --controls memory --deep
 ```
 
-Open `experiments/relay-smoke/report/index.html` in a browser. On macOS, run `open experiments/relay-smoke/report/index.html`. This checks 24 identities over two runs each, plus 192 separate memory-control runs. The smoke preset checks integration. It has too few independent seed blocks for inference.
+Open `experiments/relay-smoke/report/index.html` in your browser. On macOS, you can run `open experiments/relay-smoke/report/index.html`.
 
-- **Resume an interrupted batch** with `python3 lab.py finish --experiment relay-smoke --workers 2`. Use a fresh ID after changing code or settings.
-- **Reproduce the comparison above** with `python3 tools/demo.py`. Open `outputs/relay/index.html`. Repeating the command verifies existing batches. Check `matches_bundled_data` for an exact match.
-- **Play by hand** by importing `fixtures/relay/project.godot` in Godot. Use ← ↑ → to steer left, center or right. Collect five beacons in six gates. Space restarts a finished game. Manual play allows 80 ticks per gate. The paired experiment uses 42.
+In this smoke test, 24 simulated players each play twice. The runner then plays 192 more games to compare players who keep what they learned with players who start fresh. It's a quick way to check that the game runs and the replays work. You'll need more independent sets of level seeds to draw conclusions about design changes.
 
-## What you get
+- If you stop partway through, resume with `python3 lab.py finish --experiment relay-smoke --workers 2`. Pick a new experiment ID if you change the code or settings.
+- To reproduce the cue experiment, run `python3 tools/demo.py` and open `outputs/relay/index.html`. Running the command again checks the existing results. The `matches_bundled_data` field tells you whether they match the published records exactly.
+- To play it yourself, import `fixtures/relay/project.godot` in Godot. Use ←, ↑ and → for the left, middle and right lanes. Press Space after a run to start again. You get 80 physics ticks per gate when playing by hand. The cue experiment uses 42.
+
+## Read a playtest report
 
 | Question | Where to look |
 | --- | --- |
-| Who gets stuck, and when do they improve? | Filter `report/index.html` by ability, preference and attempt. [Standard report screenshot](demo/lab.png) |
-| What could the player see, choose and do? | Open `report/players/<ID>.html` for observations, alternatives, actual inputs, native events and memory updates. |
-| Would another input have helped? | `branch` replays a prefix, substitutes a legal input and runs matched continuations. |
-| Does practice transfer to unseen levels? | `controls`, `pairs` and `replicate` compare retained and cleared memory from matched starting states. |
-| How can I analyze this elsewhere? | Read `report/SUMMARY.md`, `analysis/overview.json`, `analysis/episodes.csv` or `brief --json`. |
+| Who gets stuck? Does another attempt help? | Filter `report/index.html` by skill level, preference or attempt. [See a sample report](demo/lab.png). |
+| What did a player know when they made a choice? | Open `report/players/<ID>.html` to see the available options, the input, how the game responded and what the player remembered. |
+| Could a different move have saved the run? | `branch` replays the game up to that move. It tries another legal input and plays out both versions. |
+| Does practice help on a new level? | Use `controls`, `pairs` and `replicate` to compare players who start in the same state with and without their previous experience. |
+| Can I analyze the results elsewhere? | Read `report/SUMMARY.md` for a summary, `analysis/overview.json` for aggregate results or `analysis/episodes.csv` for individual runs. Scripts can call `brief --json`. |
 
-Locate a collision at the second gate, then replay the recorded decision twice against the frozen rules.
+Take the second gate in one player's first run. The first command shows that the player chose the right lane and collected the beacon. The second replays that decision twice using the game rules saved with the experiment.
 
 ```sh
 python3 lab.py events --experiment relay-smoke --player usual-arcade-001 \
@@ -57,39 +63,46 @@ python3 lab.py replay --run relay-smoke__usual-arcade-001__0001 \
 
 ## Connect your game
 
+Each game needs a small adapter. It tells the runner how to start a session, what the player can see and which actions the game accepts. Replace the path below with your project directory.
+
 ```sh
 GAME="/absolute/path/to/YourGame"
 python3 lab.py inspect --project "$GAME" --brief --json
 python3 lab.py scaffold --project "$GAME" --name river
 ```
 
-**Every new game needs a small adapter.** An unrecognized project returns `inspect_only` from `play` without launching the game. The scaffold command writes an unregistered draft under `drafts/river/`.
+The scaffold command puts a draft in `drafts/river/`. Until the runner finds a matching adapter, `play` stops after inspecting the project and returns `inspect_only`. It won't launch the game.
 
-1. Review the game's dependencies and side effects. Define an outcome, a progress measure and a playable loop.
-2. Use the [fixture configuration](adapters/relay/adapter.json), [GDScript adapter](adapters/relay/pt_adapter.gd) and [contract](docs/adapter.md) as references. Expose only observable information and legal inputs. Let the native game settle the result.
-3. Place the reviewed files in `adapters/river/` as `adapter.json` and `pt_adapter.gd`. Run `python3 lab.py doctor --project "$GAME" --adapter river --steps 12`. Check that changing hidden state leaves the current observation and action distribution unchanged.
-4. Start with `python3 lab.py play --project "$GAME" --adapter river --preset smoke --controls none --deep`. Check the report against a real on-screen session.
+1. Check which files and services your game depends on and what it can change outside the project. Choose a playable loop and define how you'll measure progress and success.
+2. Follow the [example configuration](adapters/relay/adapter.json), [GDScript adapter](adapters/relay/pt_adapter.gd) and [adapter guide](docs/adapter.md). Give the player only the information available on screen. Pass inputs to the game's own code and let it decide the outcome.
+3. Once you've reviewed the files, put them in `adapters/river/` as `adapter.json` and `pt_adapter.gd`. Run `python3 lab.py doctor --project "$GAME" --adapter river --steps 12`. Check that changing a hidden detail leaves the player's current view and choice probabilities unchanged.
+4. Run `python3 lab.py play --project "$GAME" --adapter river --preset smoke --controls none --deep`. Play the same sequence on screen and compare it with the report.
 
-The automatic runner targets reviewed Godot 4 GDScript. Projects using Autoloads, C#, native extensions or online services may require a separate offline entry point. Run trusted projects only. A temporary workspace and an isolated save directory are not an OS security sandbox.
+The runner supports reviewed Godot 4 GDScript projects. If your game relies on Autoloads, C#, native extensions or online services, you may need a separate entry point for offline play. Run only code you trust. The runner uses separate temporary directories for its files and saves. These directories don't sandbox the game's code.
 
-## How it works
+## How the players make decisions
 
-- [A headless Godot process](playtest/driver.gd) runs the selected project files. Native physics, game rules and events determine outcomes.
-- [Python agents](playtest/policy.py) allocate limited attention and sample actions using visible rewards, preferences, risk, memory and optional planning. Reaction delays and input slips affect execution. Tune these assumptions in [JSON](config/default.json).
-- [Matched experiments](playtest/stats.py) cross four ability levels with six preferences. Repeated runs share persistent identities. A/B conditions share content and policy random streams. Intervals resample whole seed blocks.
-- [Local HTML reports](playtest/report.py) trace a result back to the player, run, decision and native event. An external agent can read the same evidence via JSON and challenge a hypothesis with counterexamples.
+[A headless Godot process](playtest/driver.gd) runs the scenes your adapter selects. Your game handles physics, triggers events and decides when a run ends.
 
-| Preset | Identities per group × runs | Main runs | Purpose |
+[The simulated player](playtest/policy.py) notices a subset of the visible options. It weighs the likely payoff and risk against its preferences and what it remembers from earlier runs. If the game offers a preview, the player can look ahead. It can also react late or press the wrong key. You can adjust these behaviors in the [JSON configuration](config/default.json).
+
+The default setup combines four skill levels with six preferences to make 24 groups. Each player carries their own history from run to run. When you compare versions, both use the same level seeds and random draws for decisions. To estimate how much the results vary across seeds, the [statistics code](playtest/stats.py) keeps everyone who played the same sequence of levels together and resamples those groups.
+
+| Preset | Players per group × runs per player | Main runs | When to use it |
 | --- | ---: | ---: | --- |
-| `smoke` | 1 × 2 | 48 | Integration and replay |
-| `pilot` | 3 × 5 | 360 | Explore hypotheses |
-| `full` | 20 × 25 | 12,000 | Compare prespecified cohorts |
+| `smoke` | 1 × 2 | 48 | Check the adapter and replay a few inputs |
+| `pilot` | 3 × 5 | 360 | Find problems worth a closer look |
+| `full` | 20 × 25 | 12,000 | Compare groups on a question you chose in advance |
 
-These budgets assume the default roster and forced retries. Controls run separately. **Enjoyment, readability and retention require human validation.** See [model equations](docs/model.md), the [metric dictionary](docs/metrics.tsv), [research notes](docs/research.md) and [feedback protocol](docs/feedback.md).
+These counts assume all 24 groups play every scheduled run. Control runs are extra. The [local HTML reports](playtest/report.py) let you trace a result back to a player, a run and an input. An AI assistant can read the same records as JSON and look for cases that contradict an explanation.
 
-## Use as an agent skill
+You set the simulated players' preferences before they play. The records can tell you which route they took. To learn whether people understood a cue, had fun or want to play again tomorrow, you'll need human playtests.
 
-The [skill directory](skills/godot-playtest-lab/SKILL.md) includes instructions and a Python entry point. For Codex, run the following from the repository root. An existing installation is left untouched.
+[Model and equations](docs/model.md) · [Metric definitions](docs/metrics.tsv) · [Research notes](docs/research.md) · [Collecting feedback](docs/feedback.md)
+
+## Use the lab with an AI assistant
+
+The [skill directory](skills/godot-playtest-lab/SKILL.md) contains instructions for the assistant and a Python entry point. If you use Codex, run these commands from the repository root. They'll leave an existing installation in place.
 
 ```sh
 mkdir -p "$HOME/.codex/skills"
@@ -100,12 +113,14 @@ fi
 python3 skills/godot-playtest-lab/scripts/lab.py --root
 ```
 
+Then you can ask Codex to investigate a specific question.
+
 > Use $godot-playtest-lab on the game in this directory. Compare beginner and skilled failures. Give me a replayable example, a counterexample and a follow-up experiment.
 
-Other agents can run `python3 /path/to/lab.py play --project . --preset smoke --json`. Read stdout as JSON, leave stderr for progress, and handle `inspect_only` before interpreting any results. [Example integration](docs/agent.md)
+Other assistants can run `python3 /path/to/lab.py play --project . --preset smoke --json`. Parse stdout as JSON and read progress from stderr. Check for `inspect_only` before interpreting the results. [See the integration example](docs/agent.md).
 
-## Development and local data
+## Tests and local data
 
-Run `python3 -m unittest discover -s tests -v` from the repository root. Tests use the bundled fixture and synthetic feedback. See the [CLI guide](docs/cli.md).
+Run `python3 -m unittest discover -s tests -v` from the repository root. The tests use the included game and synthetic feedback. See the [CLI guide](docs/cli.md) for more commands.
 
-The local `archives/` directory may contain game source. Experiments, drafts, comparisons and feedback can include local paths, traces or participant data. These directories and additional adapters are ignored by Git by default. Review the staged files before sharing anything.
+Before sharing your work, check which files you've staged. The `archives/` directory can contain game source. Experiments, drafts, comparisons and feedback can include local paths, input histories and participant data. Git ignores these directories and additional local adapters by default.

@@ -1,18 +1,20 @@
 # Godot Playtest Lab
 
-[English](README.en.md) · **简体中文**　│　[下载 ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip) · [示例报告](demo/README.md) · [接入自己的游戏](docs/adapter.md) · [Agent 与 Skill](docs/agent.md)
+[English](README.en.md) · 简体中文　|　[下载 ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip) · [示例报告](demo/README.md) · [接入自己的游戏](docs/adapter.md) · [给 AI 助手用](docs/agent.md)
 
-让同一批模拟玩家反复试玩 **Godot 4** 游戏。比较一次设计改动，找到结果发生变化的那一局，再回到引擎里重放那一步。
+用 Godot Playtest Lab，你可以让同一批模拟玩家在改版前后各玩一遍你的 Godot 4 游戏。某一关上次没过，这次过了？对照两次回放，就能看到玩家从哪一步开始做出了不同的选择。
 
-**一个例子**　玩家总是错过信标，是没看见，还是来不及？在随仓库提供的三车道小游戏 Signal Relay 中，提前显示信标后，模拟达成率从 **2.50%** 升到 **88.75%**。但有提示的 612 次错过中，有 **270 次已经选对了车道**。[只延长反应时间](demo/README.md#延长窗口后)，达成率就升到了 **96.25%**。
+仓库里有个小游戏叫 Signal Relay。玩家要在三条航道间切换，穿过六道门，收集至少五个信标。我们想知道，飞船老是错过信标，究竟是因为玩家不知道该往哪走，还是知道了也赶不上？
 
-[![配对报告。相同的飞船、闸门和 393 毫秒延迟下，隐藏提示的玩家右转受损，看到提示的玩家左转取得信标。](demo/preview.png)](demo/README.md)
+我们试着提前标出信标和障碍物在哪条航道，模拟通关率从 2.50% 升到了 88.75%。再看回放，剩下的 612 次失误里，**有 270 次方向明明按对了，飞船却没来得及变道**。于是我们保留了提示，[给每道门多留了 0.2 秒](demo/README.md#延长窗口后)。这次的模拟通关率是 96.25%。
 
-**先看报告，无需安装。** [在 GitHub 阅读结果和反例](demo/README.md)，或[下载单文件 HTML](https://github.com/66ly/godot-playtest-lab/raw/refs/heads/main/demo/index.html) 后用浏览器打开。可切换中英文，逐门查看全部 1,440 对记录。若浏览器只显示源码，请保存为 `index.html` 或解压 ZIP 后双击 `demo/index.html`。
+[![同一扇门前，两次输入都用了 393 毫秒。没看到提示的飞船向右撞上障碍，看到提示的飞船向左拿到了信标。](demo/preview.png)](demo/README.md)
 
-## 快速开始
+可以直接[在 GitHub 看这次实验](demo/README.md)，也可以[下载交互报告](https://github.com/66ly/godot-playtest-lab/raw/refs/heads/main/demo/index.html)，在浏览器里逐步对照全部 1,440 对记录。报告支持中英文，离线就能看。若点开链接看到的是源码，把它另存为 `index.html`，或解压仓库 ZIP 后双击 `demo/index.html`。
 
-运行模拟需要 **Python 3.9+**、**Godot 4 标准版**和支持 `resource`、`fcntl` 的 POSIX 环境。已在 macOS、Godot 4.7.1、Python 3.9 和 3.12 上验证。Python 只用标准库，无需 pip、API 密钥或在线服务。普通实验报告与 CLI 帮助目前以中文为主。
+## 跑一次示例
+
+先把仓库下载到本地。最后一条命令只用 Python 就能从报告里的原始记录重新算出通关率和统计区间。
 
 ```sh
 git clone https://github.com/66ly/godot-playtest-lab.git
@@ -20,9 +22,11 @@ cd godot-playtest-lab
 python3 tools/demo.py --check
 ```
 
-也可[下载源码 ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip)，解压后进入包含 `lab.py` 的目录。`--check` 只需 Python，会从演示记录重新计算达成率和区间。
+如果你[下载了 ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip)，解压后进入有 `lab.py` 的目录，再运行带 `--check` 的那条命令。
 
-从 [Godot 官网](https://godotengine.org/download/) 下载安装引擎。工具依次查找 `--godot`、环境变量 `GODOT`、PATH 中的 `godot4` 或 `godot`，以及 macOS 的默认应用路径。若找不到，请把 `GODOT` 设为可执行文件的绝对路径。
+要实际运行游戏，请安装 [Godot 4 标准版](https://godotengine.org/download/) 和 Python 3.9 或更高版本。系统需要兼容 POSIX，并提供 Python 的 `resource` 和 `fcntl` 模块。我们在 macOS 上用 Godot 4.7.1 分别搭配 Python 3.9 和 3.12 测过。无需另外装 Python 包，也不用申请 API 密钥或连接在线服务。常规报告和命令行帮助目前以中文为主。
+
+如果工具找不到引擎，把环境变量 `GODOT` 设为可执行文件的绝对路径。查找时，命令行的 `--godot` 优先，其次是 `GODOT`，然后是 PATH 里的 `godot4`、`godot`，最后是 macOS 的默认安装位置。
 
 ```sh
 python3 lab.py doctor --project fixtures/relay --steps 6
@@ -30,23 +34,25 @@ python3 lab.py play --project fixtures/relay --preset smoke \
   --id relay-smoke --workers 2 --controls memory --deep
 ```
 
-用浏览器打开本地文件 `experiments/relay-smoke/report/index.html`。在 macOS 上可运行 `open experiments/relay-smoke/report/index.html`。`smoke` 先跑 24 个身份各 2 局，再单独跑 192 局记忆对照。它用于检查接入和回放，样本不足以判断设计优劣。
+跑完后，用浏览器打开 `experiments/relay-smoke/report/index.html`。在 macOS 上也可以执行 `open experiments/relay-smoke/report/index.html`。
 
-- **中断后继续**　运行 `python3 lab.py finish --experiment relay-smoke --workers 2`。改变配置或代码后，请用新 ID。
-- **重做上图的 A/B 实验**　运行 `python3 tools/demo.py`，打开 `outputs/relay/index.html`。再次运行会复核已有批次，`matches_bundled_data` 表示结果是否与仓库样本一致。
-- **亲自试玩**　在 Godot 项目管理器里导入 `fixtures/relay/project.godot`。用 ← ↑ → 选择左、中、右车道，6 道门内收集 5 个信标，结束后用空格重开。手动版每门 80 帧，配对实验每门 42 帧。
+上面的 `smoke` 测试会让 24 名模拟玩家各玩两局，另跑 192 局来比较保留和清空记忆后的表现。这一小批数据适合检查游戏能否正常运行、操作能否记录和回放。要判断改动有没有用，还得多试几批不同的关卡。
 
-## 报告里有什么
+- 中途停了，可以用 `python3 lab.py finish --experiment relay-smoke --workers 2` 接着跑。改过代码或配置后，另起一个实验 ID。
+- 想复现开头那次对比，运行 `python3 tools/demo.py`，再打开 `outputs/relay/index.html`。重复运行会核对已有结果。返回的 `matches_bundled_data` 会告诉你结果是否和随仓库发布的那份完全一致。
+- 想自己玩，在 Godot 里导入 `fixtures/relay/project.godot`。按 ←、↑、→ 分别选左、中、右道，结束后按空格重开。手动玩时每道门有 80 个物理帧，开头的对比实验用的是 42 帧。
 
-| 你想知道 | 在哪里查 |
+## 怎么读报告
+
+| 你想查什么 | 从哪里看 |
 | --- | --- |
-| 哪类玩家卡住了，哪一局开始好转？ | `report/index.html` 按能力、偏好和局序筛选。[查看普通报告截图](demo/lab.png) |
-| 当时能看到什么，选了什么，发生了什么？ | `report/players/<ID>.html` 逐步查看观察、候选、实际输入、原生事件和记忆更新。 |
-| 换一个动作能不能挽回？ | `branch` 固定前缀，换一次合法动作，再配对运行后续。 |
-| 经验能带到陌生关卡吗？ | `controls`、`pairs`、`replicate` 比较相同起点下保留和清空记忆的表现。 |
-| 如何交给同事或外部 Agent 分析？ | `report/SUMMARY.md`、`analysis/overview.json`、`analysis/episodes.csv` 和 `brief --json`。 |
+| 谁卡住了？多玩几局有没有好转？ | 在 `report/index.html` 按玩家水平、偏好或局次筛选。[看一张报告截图](demo/lab.png) |
+| 玩家当时看见了什么？还有哪些选项？ | 打开 `report/players/<ID>.html`，逐步看备选动作、实际输入、游戏判定和记忆变化。 |
+| 换个操作能救回来吗？ | 用 `branch` 重放到那一步，换一个当时能选的动作，再让两种走法各自跑到最后。 |
+| 换张新地图，之前的经验还管用吗？ | 用 `controls`、`pairs` 和 `replicate` 让玩家从相同的起点出发，对比保留和清空记忆的结果。 |
+| 想把数据交给同事或 AI 助手分析呢？ | 摘要在 `report/SUMMARY.md`，汇总和逐局数据在 `analysis/overview.json` 和 `analysis/episodes.csv`。脚本也可以直接调用 `brief --json`。 |
 
-例如，在同一份 `relay-smoke` 中找到第二扇门的碰撞，随后从本地规则快照重放两次。
+拿刚才的 `relay-smoke` 试试。第一条命令查一名玩家首局经过第二道门时的记录。你能看到它选了右道，拿到了信标。第二条命令用实验时保存的游戏规则把这一步重放两次。
 
 ```sh
 python3 lab.py events --experiment relay-smoke --player usual-arcade-001 \
@@ -57,34 +63,41 @@ python3 lab.py replay --run relay-smoke__usual-arcade-001__0001 \
 
 ## 接入自己的游戏
 
+工具需要知道你的游戏怎么开局、玩家能看到什么、哪些操作有效，以及游戏怎样判定结果。每款新游戏都要写一个小适配器。先把下面的路径换成你的项目目录。
+
 ```sh
 GAME="/absolute/path/to/YourGame"
 python3 lab.py inspect --project "$GAME" --brief --json
 python3 lab.py scaffold --project "$GAME" --name river
 ```
 
-**首次接入需要编写小型适配器。** 未识别的项目会停在静态检查，`play` 返回 `inspect_only`，不会拿示例数据替代你的游戏。`scaffold` 在 `drafts/river/` 生成草稿。参照 [Signal Relay 的实现](adapters/relay/pt_adapter.gd)，将开局、观察、合法动作、结算接到原游戏规则上，再按[接入指南](docs/adapter.md)审查并用 `doctor` 检查。
+`scaffold` 会在 `drafts/river/` 里生成草稿。对照 [Signal Relay 的适配器](adapters/relay/pt_adapter.gd)，接上游戏里已有的逻辑，再按[接入指南](docs/adapter.md)检查代码，用 `doctor` 试跑。找不到匹配的适配器时，`play` 只做静态检查，返回 `inspect_only`，不会启动游戏或用示例数据填充报告。
 
-自动运行面向已审查的 Godot 4 GDScript。依赖 Autoload、C#、原生扩展或外部服务的游戏可能需要独立的离线入口。只运行你信任的代码。临时工作目录和独立存档目录不能代替操作系统沙箱。
+目前可以自动试玩通过接入检查的 Godot 4 GDScript 项目。如果游戏依赖 Autoload、C#、原生扩展或外部服务，可能需要单独准备一个离线入口。请只运行可信代码。工具把工作文件和存档放在独立的临时目录里，这种隔离不具备操作系统沙箱的保护能力。
 
-## 模型与实现
+## 模拟玩家怎么做决定
 
-1. [Godot 驱动](playtest/driver.gd) 在独立无窗口进程中运行适配器选定的原生场景和规则。游戏负责物理、事件和胜负。
-2. [Python 模拟玩家](playtest/policy.py) 在可见候选中分配注意力，按收益、偏好、风险、记忆和有限规划采样，再模拟延迟和误操作。可用 [JSON](config/default.json) 调整参数。
-3. [实验与统计](playtest/stats.py) 把能力和偏好交叉成 24 组。每个身份保留完整经历，版本比较共享内容和策略随机流。区间按种子块整体重采样。
-4. [本地报告](playtest/report.py) 用 HTML、CSS 和 JavaScript 展示证据。每条记录都可追溯到身份、局序与输入。外部 Agent 可用 JSON 接口读证据、找反例并撰写解释。
+[Godot 驱动](playtest/driver.gd) 在后台运行适配器选定的场景。碰撞怎么算、事件何时触发、一局是赢是输，都由游戏自己的代码决定。
 
-| 预设 | 每组身份 × 每人局数 | 主实验局数 | 适用场景 |
+[模拟玩家](playtest/policy.py) 只会注意到一部分可见选项。它会权衡眼前的收益和风险，参考自己的偏好和之前几局的经验。如果游戏允许预览后果，它还可以往后多想几步。即使想好了要怎么走，也有可能反应太慢，或者按错键。这些参数都可以在 [JSON 配置](config/default.json) 里调整。
+
+默认配置按 4 档水平和 6 种偏好把玩家分成 24 组。同一个玩家会带着自己的经历进入下一局。比较两个版本时，两边用同一批关卡种子，模拟决策也共用一组随机数。估算结果有多稳定时，[统计程序](playtest/stats.py) 会把用过同一组种子的玩家及其全部对局放在一起，整组抽样。
+
+| 预设 | 每组人数 × 每人局数 | 主实验局数 | 什么时候用 |
 | --- | ---: | ---: | --- |
-| `smoke` | 1 × 2 | 48 | 检查适配、记录和重放 |
-| `pilot` | 3 × 5 | 360 | 探索候选问题 |
-| `full` | 20 × 25 | 12,000 | 预先确定问题后的分组比较 |
+| `smoke` | 1 × 2 | 48 | 第一次接入，检查记录和回放 |
+| `pilot` | 3 × 5 | 360 | 先找出值得细看的问题 |
+| `full` | 20 × 25 | 12,000 | 已经确定要比较哪些玩家、验证什么改动 |
 
-表中为默认全组、固定重玩的计划数。对照另计。模拟能暴露设计风险，**乐趣、可读性和留存需要真人验证**。[模型与公式](docs/model.md) · [指标字典](docs/metrics.tsv) · [六篇研究与局限](docs/research.md) · [真人反馈](docs/feedback.md)
+这些局数按 24 组都参加、每人玩满指定局数计算，对照实验另计。[离线报告](playtest/report.py) 用 HTML、CSS 和 JavaScript 把每条结果连回当时的玩家、局次和操作。AI 助手可以通过 JSON 接口查记录、找反例，再解释为什么会出现这样的结果。
 
-## 把它当作 Skill 使用
+报告里的偏好是模拟开始前设定的。玩家选择了哪条路，可以回放核实。至于提示好不好懂、玩起来有没有趣、明天还想不想玩，要请真人试玩才能知道。
 
-[`skills/godot-playtest-lab`](skills/godot-playtest-lab/SKILL.md) 提供 Agent 指令和脚本入口。可将整个目录链接到支持本地 Skill 的宿主。例如在仓库根目录，以下命令只在目标不存在时创建 Codex 链接。
+[模型与公式](docs/model.md) · [指标字典](docs/metrics.tsv) · [六篇相关研究](docs/research.md) · [怎么收集真人反馈](docs/feedback.md)
+
+## 让 AI 助手来试玩
+
+[`skills/godot-playtest-lab`](skills/godot-playtest-lab/SKILL.md) 包含给 AI 助手的操作说明和脚本入口。支持本地 Skill 的工具可以直接链接这个目录。用 Codex 的话，在仓库根目录执行下面的命令。目标位置已有安装时会保留原样。
 
 ```sh
 mkdir -p "$HOME/.codex/skills"
@@ -95,12 +108,14 @@ fi
 python3 skills/godot-playtest-lab/scripts/lab.py --root
 ```
 
+接下来可以这样问 Codex。
+
 > 用 $godot-playtest-lab 试玩这个目录里的 Godot 游戏，比较新手和熟练玩家的失败原因。给我能重放的例子、反例和下一轮实验建议。
 
-其他 Agent 可直接调用 `python3 /path/to/lab.py play --project . --preset smoke --json`。[调用范例、返回值与错误处理](docs/agent.md)
+其他 AI 助手也可以直接运行 `python3 /path/to/lab.py play --project . --preset smoke --json`。具体见[调用示例和错误处理](docs/agent.md)。
 
-## 开发与数据
+## 测试与本地数据
 
-从仓库根目录运行 `python3 -m unittest discover -s tests -v`。测试使用随附的示例项目和合成反馈。更多命令见 [CLI 速查与排错](docs/cli.md)。
+在仓库根目录运行 `python3 -m unittest discover -s tests -v`，就能用随附的小游戏和合成反馈跑测试。其他命令见 [CLI 速查与排错](docs/cli.md)。
 
-`archives/` 可能包含游戏源码，`experiments/`、`comparisons/`、`drafts/` 和 `feedback/` 可能包含本机路径、行为记录或反馈。它们和新建的本地适配器默认被 Git 忽略。向外分享前请检查文件内容和暂存区。
+分享文件前请检查 Git 暂存区。`archives/` 里可能有游戏源码，`experiments/`、`comparisons/`、`drafts/` 和 `feedback/` 里可能有本机路径、操作记录或参与者的反馈。Git 默认会忽略这些目录和你新增的本地适配器。
