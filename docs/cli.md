@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [示例实验](../demo/README.md) · [适配器](adapter.md) · [Agent 调用](agent.md) · [模型](model.md)
 
-在实验室根目录运行 `python3 lab.py --help` 或 `python3 lab.py <命令> --help`。以下例子沿用首页的 `relay-smoke`。也可在游戏目录使用实验室脚本的绝对路径。相对项目路径以调用方当前目录为准，默认实验目录在实验室下。
+在实验室根目录运行 `python3 lab.py --help` 或 `python3 lab.py <命令> --help`。本页用实时小游戏 Signal Relay 演示，实验名为 `relay-smoke`。也可在游戏目录使用实验室脚本的绝对路径。相对项目路径以调用方当前目录为准，默认实验目录在实验室下。
 
 ## 开始与恢复
 
@@ -10,6 +10,7 @@
 python3 lab.py inspect --project fixtures/relay --brief --json
 python3 lab.py doctor --project fixtures/relay --steps 6
 python3 lab.py catalog --project fixtures/relay --exact
+python3 lab.py play --project fixtures/relay --preset smoke --id relay-smoke --workers 2 --controls memory --deep
 python3 lab.py status --experiment relay-smoke
 python3 lab.py brief --experiment relay-smoke --json
 ```

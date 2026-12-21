@@ -1,0 +1,12 @@
+{
+  "match": {"project.godot": "Snake Orchard Lab", "snake.gd": "func _place_fruit()"},
+  "copy": ["snake.gd", "snake.tscn"],
+  "suffixes": [".gd", ".tscn"],
+  "default": "orchard",
+  "primary": ["strategy", "arcade"],
+  "phases": ["move"],
+  "scenarios": {"orchard": "贪吃蛇 · 36 步内吃到 5 颗果子"},
+  "supported": ["转向、进食、增长、尾格腾空、撞墙和自撞", "推演走一步后的出路"],
+  "unsupported": ["按步操作，不测试实时反应或按键延迟", "不预知下一颗果子的位置"],
+  "instructions": "7×7 棋盘，每步可直行或左转、右转。每吃到一颗果子算一个阶段成功。撞墙、撞自己或用完 36 步仍未集齐 5 颗则失败。"
+}

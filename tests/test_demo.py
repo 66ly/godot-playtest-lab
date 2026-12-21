@@ -91,7 +91,8 @@ class PublishedExample(unittest.TestCase):
 
     def test_internal_markdown_links(self):
         docs = list(ROOT.glob("*.md")) + list((ROOT / "docs").glob("*.md"))
-        docs.extend([ROOT / "demo/README.md", ROOT / "skills/godot-playtest-lab/SKILL.md"])
+        docs.extend((ROOT / "demo").glob("*.md"))
+        docs.append(ROOT / "skills/godot-playtest-lab/SKILL.md")
         for source in docs:
             for target in re.findall(r"\]\(([^)\n ]+)\)", source.read_text(encoding="utf-8")):
                 link = urlsplit(target)

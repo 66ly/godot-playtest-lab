@@ -1,67 +1,129 @@
 # Godot Playtest Lab
 
-[English](README.en.md) · [下载 ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip) · [下载离线演示](https://github.com/66ly/godot-playtest-lab/raw/refs/heads/main/demo/index.html) · [体验评分示例](demo/experience.md) · [接入自己的游戏](docs/adapter.md)
+[English](README.en.md) · [贪吃蛇报告](#贪吃蛇试玩报告) · [安装](#安装) · [使用](#使用)
 
-让同一批模拟玩家试玩你的 Godot 4 游戏。[比较两个版本的通关率](docs/cli.md#版本对照)，再回放同一关，找出玩家从哪一步开始做了不同的选择。
+Godot Playtest Lab 是给独立游戏开发者用的本地试玩工具。给你的 Godot 4 游戏接好[适配器](docs/adapter.md)，就能让 **72 名模拟玩家各玩 5 局**，看看谁卡在哪一步、重玩时试了什么新打法。也可以直接跑仓库自带的贪吃蛇。
 
-**选对了方向，为什么还会输？** 在示例游戏 Signal Relay 里，玩家要在三条航道间切换，沿途收集信标。提前标出信标和障碍物的位置后，模拟通关率从 2.50% 升到了 88.75%。玩家仍有 612 次错过信标，其中 **270 次选对了航道，飞船却没赶上**。我们保留提示，把每道门的通行时间从 0.7 秒延长到 0.9 秒，通关率升到了 **96.25%**。[查看实验数据](demo/README.md)
+比如，新手总在第一关输。该把提示提前一点，还是多给两秒？报告会按玩家分组列出体验分数和常见败因。你可以点开回放，看看当时有哪些选择，换一次操作试试，再决定下一版先改哪里。改完后，用同一批玩家和相同的关卡种子[比较两个版本](docs/cli.md#版本对照)。
 
-[![同一扇门前，两次输入都用了 393 毫秒。没有提示时飞船向右撞上障碍，有提示时向左拿到信标。](demo/preview.png)](demo/README.md)
+## 谁来玩，玩多少局
 
-## 跑一次示例
+模拟玩家有**入门、普通、熟练、高手**四档。每档各有六种玩法偏好，共 24 组。
 
-只想看结果？解压 ZIP，双击 `demo/index.html`，就能离线查看 1,440 对回放。要复核数据，在仓库根目录运行 `python3 tools/demo.py --check`。这两步都不用安装 Godot。
+| 玩家偏好 | 更看重什么 | 玩家偏好 | 更看重什么 |
+| --- | --- | --- | --- |
+| 策略解谜 | 提前布局 | 叙事探索 | 尝试新路线 |
+| 肉鸽构筑 | 组合与配合 | 经营收集 | 积累资源 |
+| 动作街机 | 即时爆发 | 休闲消除 | 简单直接的操作 |
 
-要运行模拟，需要 Python 3.9+、[Godot 4 标准版](https://godotengine.org/download/) 和支持 `resource`、`fcntl` 的 POSIX 系统。已在 macOS 上用 Godot 4.7.1 测试。模拟在本机运行，无需安装 Python 第三方包或申请 API 密钥。
+| [预设](config/default.json) | 模拟玩家 | 每人局数 | 主实验总局数 | 适合回答的问题 |
+| --- | ---: | ---: | ---: | --- |
+| `smoke` | 24 | 2 | 48 | 游戏能正常开局、结算和重放吗？ |
+| `pilot` | 72 | 5 | 360 | 哪些玩家反复卡在同一处？ |
+| `full` | 480 | 25 | 12,000 | 玩到第 20 局，还有人试出新打法吗？ |
+
+表里是默认的主实验局数。每位玩家都带着自己的经验进入下一局。用于比较记忆、规划等因素的对照局另计。
+
+## 模型怎么选动作，报告怎么打分
+
+**模拟玩家怎么选？** 模型从玩家能看到的选项里挑出一部分，权衡眼前收益、个人偏好、后续机会、过往经验和风险。Softmax 把每个动作的分值换成被选中的概率。玩家也会漏看危险或按错键。Godot 负责执行实际输入，按游戏原有规则结算。
+
+**体验分怎么算？** 报告从实际发生的事件里算比例。比如，挑战感看一共输了多少局，发现感看重玩时有多少局试出了新方法或新组合。先算每个人的比例，再取平均，乘以 100。你可以按熟练度、偏好或单个玩家查看结果。
+
+**经验和策略有用吗？** 让同一名玩家从同一起点玩两遍，只改一个条件。测成长感时，一遍保留记忆，一遍清空记忆。测策略深度时，一遍多看一步，一遍只看眼前。只在胜负不同的配对中计分。50 分表示双方打平，胜负不同的配对少于 10 对就暂不打分。
+
+<details>
+<summary>展开看动作选择、记忆更新和各项评分公式</summary>
+
+- **动作选择**用 Softmax。对注意到的动作，`P(a) = exp(Q(a) / T) ÷ Σ exp(Q / T)`。`Q` 综合即时收益、偏好权重、前瞻、习惯和新鲜感，再扣除风险、操作和重复成本。`T` 越低，越倾向于选高分动作。
+- **记忆更新**用指数加权平均。`新习惯值 = (1 − 学习率) × 旧习惯值 + 学习率 × 本次反馈`。局末按遗忘系数衰减。
+- **成长感、策略深度**用配对胜负计分。`100 × 保留记忆或开启前瞻的一方独赢次数 ÷ 胜负不同的配对数`。报告还会用全部有效配对算胜率差。
+- **爽感**默认看有连续两次达标的局，占至少能判定两个阶段结果的局的比例。**自主感**看合并相同后果后，至少有两种选择接近最优的决策占比，先按局再按人平均。
+- **发现感**看首次用出新方法、新规则或新组合的重玩占比。**挑战感**只统计有明确胜负的局，计算失败率。**挫败风险**从第二次可归因的失败算起，看在同一场景因同样原因再次失败的比例。
+
+[决策模型](docs/model.md) · [分数、样本门槛和不确定性](docs/experience.md)
+
+</details>
+
+各项分数回答不同的问题，报告不算总分。玩家是否觉得好玩、愿不愿再开一局，需要[真人反馈](docs/feedback.md)。
+
+## 贪吃蛇试玩报告
+
+在这个[回合制贪吃蛇](fixtures/snake/snake.gd)里，玩家要在 7×7 的棋盘上用 36 步吃到 5 颗果子。下面是 `pilot` 的报告摘录和一段回放。主实验跑了 360 局，另跑了 936 局对照。
+
+**撞墙 113 次，有 68 次原本选了安全方向。** 其中一名偏好策略解谜的普通玩家，在第 5 局第 29 步选了右转吃果子，实际按下的却是直行。如果按对了，这局能赢吗？
+
+![左图是第 29 步，直行撞墙，右转能吃到第 4 颗果子。右图是改成右转后的棋盘，剩余 7 步，最短路线要走 9 步。](demo/snake.svg)
+
+把前 28 步原样重放，只把第 29 步换成右转。第 4 颗果子吃到了，但蛇身挡住了往下的路。**只剩 7 步，最短路线却要走 9 步。** 让模型从这里接着玩了 6 次，每次都用完了步数。
+
+**下一版先试什么？** 主实验里，203 局见到了最后一颗果子。其中至少 10 局，即使可以穿过蛇身也来不及了。可以只改最后一颗果子的生成位置，优先放在剩余步数内能到的格子。重跑后检查这种情况少了多少，再看各组的通关率。
+
+### 报告里的八项体验诊断
+
+| 维度 | 模拟分 | 在这批对局里看到了什么 |
+| --- | ---: | --- |
+| 成长感 | — | 在 72 对陌生开局中，清空记忆只改变了 3 对的胜负，样本不足。 |
+| 爽感 | 90.4 | 把吃到一颗果子算作一个目标。连续完成两个目标的局占 90.4%，连续完成三个的占 72.2%。 |
+| 自主感 | 78.0 | 合并后果相同的操作后，约 78% 的决策仍有至少两种收益接近的走法。 |
+| 策略深度 | 90.0 | 72 对里，开启前瞻一方独赢 9 对，另一方独赢 1 对，其余 62 对同胜或同败。 |
+| 发现感 | 29.2 | 有新互动的对局占比从第 2 局的 45.8% 降到第 5 局的 19.4%。 |
+| 挑战感 | 52.8 | 360 局输了 190 局。入门组输掉 84/90 局，高手组输掉 22/90 局。 |
+| 挫败风险 | 61.0 | 约六成后续失败发生在相同场景，败因也相同。重复撞墙最多，共 64 次。 |
+| 重玩意愿 | 待校准 | 每人都按计划玩了 5 局，无法据此判断他们会不会主动再玩。 |
+
+**策略深度 90 分，通关率实际提高多少？** 在胜负不同的 10 对中，前瞻赢了 9 对，所以是 90 分。看全部 72 对，开启前瞻赢了 56 局，关闭前瞻赢了 48 局，相差 **11.11 个百分点**。
+
+我们又让 480 名模拟玩家各玩了 25 局。另做前瞻对照，通关率提高了 **8.75 个百分点**。换一批陌生开局再测，仍提高了 **5.83 个百分点**。保留记忆的效果却一负一正，还不能断言玩得越多就越容易赢。
+
+[查看第 29 步和 12,000 局的分组数据](demo/snake.md) · [另一个案例，提前提示能帮到新手吗](demo/README.md) · [下载 Signal Relay 双语离线回放](https://github.com/66ly/godot-playtest-lab/raw/refs/heads/main/demo/index.html)
+
+## 安装
+
+需要 Python 3.9+、[Godot 4 标准版](https://godotengine.org/download/) 和支持 Python `resource`、`fcntl` 模块的 POSIX 系统。已在 macOS 和 Godot 4.7.1 上验证。模拟在本机运行，无需额外的 Python 包或 API 密钥。
 
 ```sh
 git clone https://github.com/66ly/godot-playtest-lab.git
 cd godot-playtest-lab
-python3 lab.py doctor --project fixtures/relay --steps 6
-python3 lab.py play --project fixtures/relay --preset smoke \
-  --id relay-smoke --workers 2 --controls memory --deep
 ```
 
-如果下载了 ZIP，在 `lab.py` 所在目录运行最后两条命令。找不到引擎时，把环境变量 `GODOT` 设为可执行文件的绝对路径。
+也可以[下载 ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip)，解压后进入 `lab.py` 所在目录。找不到引擎时，把环境变量 `GODOT` 设为 Godot 可执行文件的绝对路径。
 
-**打开 `experiments/relay-smoke/report/index.html`。** 这次试跑包括 48 局主实验和 192 局记忆对照，用来检查游戏和回放能否正常运行。想复现上面的通关率，按[提示实验的步骤](demo/README.md#复现)运行。
+## 使用
 
-想亲自试试？用 Godot 打开 `fixtures/relay/project.godot`，按 ←、↑、→ 选左、中、右道，结束后按空格重开。
+### 复现贪吃蛇报告
 
-## 怎么读报告
+```sh
+python3 lab.py doctor --project fixtures/snake --steps 12
+python3 lab.py play --project fixtures/snake --preset pilot --workers 3 \
+  --controls core --deep --id snake-pilot \
+  --question '贪吃蛇里，转弯前多看一步能提高通关率吗？'
+```
 
-在[另一批 360 局的试玩](demo/experience.md)里，有 95% 的局能连续过两道门。但要通关，得在六道门里拿到五个信标。按水平拆开看，66 局失败中有 60 局来自入门组。
+打开 `experiments/snake-pilot/report/index.html`。点「体验」看主要发现和建议，点「分组、个人得分和算法」查看各组分数。同目录的 `SUMMARY.md` 是文字摘要。要找上图那一局，在 `players/usual-strategy-002.html` 里选第 5 局。[重放这一步](demo/snake.md#重放第-29-步)
 
-| 想查什么 | 在实验目录里打开 |
-| --- | --- |
-| 哪些玩家卡住了？ | `report/index.html` 按水平、玩法偏好和局次筛选。[查看截图](demo/lab.png) |
-| 重玩还有新发现吗？多想一步对谁有用？ | `report/experience.html` 对照八项指标。点维度名看[计算方法](docs/experience.md)、样本量和回放。 |
-| 当时还能怎么走？ | `report/players/<ID>.html` 逐步查看可见选项、输入和后果。[查一次操作并重放](docs/cli.md#从总体找到一步) |
-| 下一版先改什么？ | `report/SUMMARY.md` 列出主要发现、证据局限和建议验证的改动。 |
+重复运行请换一个 `--id`，保留原报告。想亲自玩，用 Godot 打开 `fixtures/snake/project.godot`，方向键走一格，空格重开。
 
-[模拟玩家](playtest/policy.py)根据可见信息、偏好和过往经验做决定，也会迟疑或按错键。[Godot](playtest/driver.gd) 运行游戏原有的逻辑，判定碰撞和胜负。默认有 4 档水平、6 种偏好，合计 24 组。每个版本使用相同的关卡种子，便于逐局对照。
+### 接入自己的游戏
 
-| [预设](config/default.json) | 主实验局数 | 用途 |
-| --- | ---: | --- |
-| `smoke` | 48 | 检查接入和回放 |
-| `pilot` | 360 | 找出值得追查的问题 |
-| `full` | 12,000 | 按事先选定的问题比较各组 |
-
-表中局数按全员玩满计算，对照另计。偏好由模型预设。玩家觉得好不好玩、愿不愿意再来一局，需要[真人试玩](docs/feedback.md)验证。
-
-## 接入自己的游戏
-
-每款游戏需要一个适配器，告诉实验室如何开局、玩家能看到什么、可以做什么。没有匹配的适配器时，`play` 会返回 `inspect_only`，只做静态检查。
+每款游戏需要一个适配器，告诉实验室如何开局、玩家能看到什么、怎样提交操作和判定胜负。先运行静态检查，生成适配器草稿。
 
 ```sh
 GAME="/absolute/path/to/YourGame"
-python3 lab.py inspect --project "$GAME" --brief --json
+python3 lab.py inspect --project "$GAME" --brief
 python3 lab.py scaffold --project "$GAME" --name river
 ```
 
-参照[示例适配器](adapters/relay/pt_adapter.gd)补全 `drafts/river/` 里的草稿，再按[接入指南](docs/adapter.md)注册并试跑。目前支持 Godot 4 GDScript，依赖 C#、Autoload、原生扩展或在线服务的项目可能需要单独的离线入口。临时目录无法隔离游戏代码的系统权限，请只运行可信项目。
+参照[贪吃蛇适配器](adapters/snake/pt_adapter.gd)补全 `drafts/river/`，按[接入指南](docs/adapter.md)注册到 `adapters/river/`。未接入时，`play` 返回 `inspect_only`，不会启动游戏。注册后先跑 48 局检查接入。
 
-## 让 Codex 试玩
+```sh
+python3 lab.py doctor --project "$GAME" --steps 12
+python3 lab.py play --project "$GAME" --preset smoke --controls none
+```
+
+目前支持 Godot 4 GDScript。依赖 C#、Autoload、原生扩展或在线服务的项目可能需要单独的离线入口。请只运行可信项目。实验目录和快照可能包含游戏源码、本地路径与玩家记录，分享前请检查。
+
+### 让 Codex 试玩
 
 在仓库根目录运行以下命令。已有安装会保留，最后一行显示实际使用的实验室目录。
 
@@ -76,10 +138,6 @@ python3 "$target/scripts/lab.py" --root
 
 > 用 $godot-playtest-lab 试玩这个目录里的游戏。新手和高手分别在哪里输？各找一段回放，建议下一版先改一处，并说明怎么验证。
 
-已有实验时，其他助手可运行 `python3 lab.py brief --experiment relay-smoke --json`，从 `experience` 读取分数、趋势、建议和文件路径。[Skill](skills/godot-playtest-lab/SKILL.md) · [Agent 调用指南](docs/agent.md)
+其他助手可以运行 `python3 lab.py brief --experiment snake-pilot --json`，从 `experience` 读取分数、趋势、建议和文件路径。
 
-## 测试与数据
-
-用 `python3 -m unittest discover -s tests -v` 运行测试。分享前检查暂存区。`archives/` 可能包含游戏源码，实验、草稿和反馈目录也可能含有本机路径或个人记录。Git 默认忽略这些目录和新增的本地适配器。
-
-[命令与排错](docs/cli.md) · [模型与公式](docs/model.md) · [指标字典](docs/metrics.tsv) · [研究依据](docs/research.md)
+[命令与排错](docs/cli.md) · [Agent 接入](docs/agent.md) · [Skill](skills/godot-playtest-lab/SKILL.md) · [指标字典](docs/metrics.tsv) · [研究依据](docs/research.md)

@@ -1,69 +1,131 @@
 # Godot Playtest Lab
 
-[简体中文](README.md) · [Download ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip) · [Download offline demo](https://github.com/66ly/godot-playtest-lab/raw/refs/heads/main/demo/index.html) · [Sample scores](demo/experience.md#english) · [Connect your game](#connect-your-game)
+[简体中文](README.md) · [Snake report](#snake-playtest-report) · [How to install](#how-to-install) · [How to use](#how-to-use)
 
-Run the same simulated players through two versions of your Godot 4 game. [Compare win rates](docs/cli.md#版本对照), then replay the same level side by side to see where their decisions changed.
+Godot Playtest Lab helps indie developers playtest a Godot 4 game locally. Connect your game with an [adapter](docs/adapter.md) and run a pilot to have **72 simulated players play five times each**. See where they get stuck, what they try on later runs, and what happens if you change one move just before a loss. You can try it right away with the included Snake game.
 
-**What if the player pressed the right key and still missed?** In Signal Relay, players switch between three lanes to collect beacons. Showing beacon and hazard positions in advance raised the simulated win rate from 2.50% to 88.75%. In **270 of the 612 remaining misses**, the player chose the correct lane but the ship arrived too late. We kept the cue and gave the ship 0.9 seconds per gate instead of 0.7. The win rate reached **96.25%**. [Read the experiment](demo/README.md#english)
+Say beginners keep dying in the first room of your demo. Would an earlier warning help? Would two more seconds help more? The report breaks down losses by player group, links findings to replays, and suggests a change to test. You can [compare builds](docs/cli.md#版本对照) with the same players and level seeds.
 
-[![Both inputs take 393 ms. Without the cue, the ship moves right into a hazard. With the cue, it moves left and picks up the beacon.](demo/preview.en.png)](demo/README.md#english)
+## Who plays and how often
 
-## Run the example
+The lab combines four skill levels (beginner, regular, experienced and expert) with six play styles for 24 groups.
 
-To explore the results, unzip the repository, open `demo/index.html` and select **English**. You can step through all 1,440 pairs offline. Run `python3 tools/demo.py --check` to verify the numbers. Neither step requires Godot.
+| Play style | Favors | Play style | Favors |
+| --- | --- | --- | --- |
+| Strategy and puzzles | Planning ahead | Adventure | Exploring new routes |
+| Roguelike deckbuilding | Synergies | Management | Collecting resources |
+| Arcade | Immediate payoffs | Casual puzzles | Simple moves |
 
-To run a playtest, you'll need Python 3.9+, [Godot 4 Standard](https://godotengine.org/download/) and a POSIX system with Python's `resource` and `fcntl` modules. We tested on macOS with Godot 4.7.1. Everything runs locally, with no extra Python packages or API keys. The demo is bilingual. Most generated reports and command help are in Chinese.
+| [Preset](config/default.json) | Players | Runs each | Main runs | A question to start with |
+| --- | ---: | ---: | ---: | --- |
+| `smoke` | 24 | 2 | 48 | Can the game start, finish and replay a run? |
+| `pilot` | 72 | 5 | 360 | Who keeps getting stuck in the same place? |
+| `full` | 480 | 25 | 12,000 | Is anyone still finding new ways to play after 20 runs? |
+
+These presets use a fixed number of runs. Each player carries their own memory from one run to the next. Controls for memory, planning and other factors run separately.
+
+## How the model chooses moves and scores the results
+
+**Choosing a move.** A player considers a limited set of visible options. The model weighs immediate rewards, play style, future opportunities and past experience against risk and effort. [Softmax](docs/model.md) converts those values into choice probabilities. Players can miss a hazard or pick a right turn and press straight by mistake. Godot runs the actual input through your game’s rules.
+
+**Scoring a run history.** The report measures what happened in the game. Challenge tracks the share of runs lost. Discovery tracks how often a player tries a new method, rule or combination on a replay. The lab calculates these rates per player, averages across eligible players and multiplies by 100. You can filter by skill level, play style or individual player.
+
+**Testing memory and planning.** Replay the same opening with the same player and change one condition. For learning, keep or clear the player’s memory. For strategy, switch lookahead on or off. Among pairs where only one side won, what percentage did the player with memory or lookahead win? A score of 50 means an even split. The lab withholds the score if fewer than 10 pairs split.
+
+<details>
+<summary>How move probabilities, memory and scores are calculated</summary>
+
+- **Move selection** uses Softmax over the options the player noticed. `P(a) = exp(Q(a) / T) ÷ Σ exp(Q / T)`. The utility `Q` includes immediate reward, weighted preferences, lookahead, habit and novelty, minus risk, effort and repetition costs. Lower `T` favors high-utility moves.
+- **Memory** uses an exponentially weighted average. `new habit = (1 − learning rate) × old habit + learning rate × feedback`. Habit strength decays at the end of each run.
+- **Learning and strategic depth** use `100 × pairs won only with memory or lookahead ÷ pairs with different outcomes`. The win rate difference uses all valid pairs.
+- **Payoff** defaults to the share of runs with two consecutive successes among runs with at least two known stage outcomes. **Agency** measures how often at least two distinct outcomes are close to the best available option. It averages decisions by run, then by player.
+- **Discovery** counts replays featuring a new method, rule or combination. **Challenge** is the loss rate among runs with a clear win or loss. **Frustration risk** measures how often the player loses in the same scene for a previously observed reason, starting after the first loss with a known cause.
+
+[Decision model](docs/model.md) · [Scoring rules, sample requirements and uncertainty](docs/experience.md)
+
+</details>
+
+The measures answer different questions, so there’s no overall grade. Use them to decide what to ask [human playtesters](docs/feedback.md), especially about enjoyment and whether they want another run.
+
+## Snake playtest report
+
+In this [turn-based Snake game](fixtures/snake/snake.gd), you have 36 moves to collect five pieces of fruit on a 7×7 board. This excerpt comes from a `pilot` with 360 main runs and 936 additional control runs.
+
+**Of 113 wall crashes, 68 happened after the model had chosen a safe move.** Take a regular puzzle player on their fifth run. On move 29, they chose to turn right for the fruit. The simulated input went straight into the wall. Would the right turn have saved the run?
+
+![On move 29, straight hits the wall and right takes the fourth fruit. After the right turn, nine moves separate the snake from the last fruit, with seven moves left.](demo/snake.svg)
+
+We replayed the first 28 moves and changed only the input on move 29. The snake ate the fourth fruit, but its body blocked the way down. **Seven moves left. Nine needed.** All six continuations ran out of moves.
+
+**One change to test.** In 203 of the main runs, players reached the last fruit spawn. In at least 10, they couldn’t get there in time even if they could pass through their own body. Try spawning just the final fruit within reach. Repeat the experiment and check both reachability and win rates by group.
+
+### Eight measures from the report
+
+| Measure | Score | What happened |
+| --- | ---: | --- |
+| Learning | — | On unfamiliar openings, clearing memory changed the outcome in only 3 pairs. Too few to score. |
+| Payoff | 90.4 | Each fruit is a stage goal. In eligible runs, 90.4% had two consecutive successes and 72.2% had three. |
+| Agency | 78.0 | About 78% of decisions offered at least two competitive moves after merging equivalent outcomes. |
+| Strategic depth | 90.0 | Lookahead turned 9 losses into wins and 1 win into a loss. The other 62 pairs ended the same way. |
+| Discovery | 29.2 | The share of runs with a new interaction fell from 45.8% on run two to 19.4% on run five. |
+| Challenge | 52.8 | Players lost 190 of 360 runs. Beginners lost 84 of 90, experts 22 of 90. |
+| Frustration risk | 61.0 | After the first loss with a known cause, about six in ten losses repeated a previous cause in the same scene. There were 64 repeat wall crashes. |
+| Desire to replay | Uncalibrated | Everyone was assigned five runs. We still need to ask people whether they would choose to play again. |
+
+**How much did lookahead help?** Lookahead won 9 of the 10 pairs where results differed. Across all 72 pairs, the player won 56 times with lookahead and 48 without it. That gives a strategic depth score of 90 and a win rate difference of **11.11 percentage points**.
+
+We ran a larger test with 480 simulated players and 25 runs each. In the separate controls, lookahead improved win rates by **8.75 percentage points** on one set of unfamiliar openings and **5.83 points** on another. The effect of retaining memory changed direction between the two sets.
+
+[Check move 29 and the 12,000-run study](demo/snake.md#english) · [Another example with earlier warnings and longer input windows](demo/README.md#english) · [Download the bilingual Signal Relay replay viewer](https://github.com/66ly/godot-playtest-lab/raw/refs/heads/main/demo/index.html)
+
+## How to install
+
+You need Python 3.9+, [Godot 4 Standard](https://godotengine.org/download/) and a POSIX system with Python’s `resource` and `fcntl` modules. Tested on macOS with Godot 4.7.1. Everything runs locally without third-party Python packages or API keys. Most generated reports and command help are in Chinese.
 
 ```sh
 git clone https://github.com/66ly/godot-playtest-lab.git
 cd godot-playtest-lab
-python3 lab.py doctor --project fixtures/relay --steps 6
-python3 lab.py play --project fixtures/relay --preset smoke \
-  --id relay-smoke --workers 2 --controls memory --deep
 ```
 
-If you downloaded the ZIP, run the last two commands in the directory containing `lab.py`. If the runner can't find Godot, set `GODOT` to the absolute path of the executable.
+You can also [download the ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip), unzip it and open a terminal in the folder containing `lab.py`. If the lab can’t find Godot, set `GODOT` to the absolute path of the executable.
 
-**Open `experiments/relay-smoke/report/index.html`.** This smoke test includes 48 main runs and 192 controls that test the effect of memory. Use it to confirm that the game runs and the replays work. To reproduce the larger cue experiment, follow the [demo instructions](demo/README.md#english).
+## How to use
 
-To play it yourself, open `fixtures/relay/project.godot` in Godot. Use ←, ↑ and → to select the left, middle and right lanes. Press Space after a run to restart.
+### Reproduce the Snake report
 
-## Read a playtest report
+```sh
+python3 lab.py doctor --project fixtures/snake --steps 12
+python3 lab.py play --project fixtures/snake --preset pilot --workers 3 \
+  --controls core --deep --id snake-pilot \
+  --question 'Does looking one move ahead help Snake players win?'
+```
 
-In a [separate 360-run pilot](demo/experience.md#english), players cleared two consecutive gates in 95% of runs. Finishing the level took five beacons in six gates. The skill breakdown showed that beginners accounted for 60 of the 66 losses.
+Open `experiments/snake-pilot/report/index.html`. Select **体验** for the findings, then **分组、个人得分和算法** for group scores. The same folder contains `SUMMARY.md`. For the replay above, open `players/usual-strategy-002.html` and select run 5. [Replay move 29](demo/snake.md#english)
 
-| Question | Where to look in the experiment directory |
-| --- | --- |
-| Who got stuck? | Filter `report/index.html` by skill, play style or attempt. [See a screenshot](demo/lab.png). |
-| Do players keep finding new moves? Who benefits from planning? | Open `report/experience.html`. Select any of the eight measures for its [formula](docs/experience.md#english), sample size and available replays. |
-| What else could the player have done? | `report/players/<ID>.html` shows the options, input and outcome at each step. [Inspect and replay a decision](docs/cli.md#从总体找到一步). |
-| What should I change first? | `report/SUMMARY.md` lists findings, caveats and experiments to try next. |
+Use a fresh `--id` for each experiment. To try the game yourself, open `fixtures/snake/project.godot` in Godot. Each arrow key press moves one square. Space restarts the game.
 
-[Simulated players](playtest/policy.py) choose actions based on visible information, preferences and past attempts. They can react late or press the wrong key. [Godot](playtest/driver.gd) runs your game's own physics and scoring code. The defaults combine four skill levels and six play styles into 24 groups. Both versions use the same level seeds so you can compare runs in pairs.
+### Connect your game
 
-| [Preset](config/default.json) | Main runs | Use it to |
-| --- | ---: | --- |
-| `smoke` | 48 | Check the adapter and replays |
-| `pilot` | 360 | Find problems worth investigating |
-| `full` | 12,000 | Compare groups on a question chosen in advance |
-
-Counts assume everyone finishes all scheduled runs. Controls are extra. Preferences are set before play begins. To find out whether people enjoyed a change or want to play again, [ask human playtesters](docs/feedback.md).
-
-## Connect your game
-
-Each game needs an adapter that starts a run and tells the lab what players can see and do. Without a matching adapter, `play` returns `inspect_only` after a static check and leaves the game closed.
+Each game needs an adapter that starts a run, describes what the player can see, submits inputs and reports outcomes. Start with a static inspection and generate a draft.
 
 ```sh
 GAME="/absolute/path/to/YourGame"
-python3 lab.py inspect --project "$GAME" --brief --json
+python3 lab.py inspect --project "$GAME" --brief
 python3 lab.py scaffold --project "$GAME" --name river
 ```
 
-Use the [working example](adapters/relay/pt_adapter.gd) to finish the draft in `drafts/river/`, then follow the [adapter guide](docs/adapter.md) to register and test it. The lab supports GDScript projects in Godot 4. Games that rely on C#, Autoloads, native extensions or online services may need a separate offline entry point. Run only trusted code. Temporary directories don't sandbox the game.
+Use the [Snake adapter](adapters/snake/pt_adapter.gd) as a reference. Complete the files in `drafts/river/` and [register the adapter](docs/adapter.md) in `adapters/river/`. Without a matching adapter, `play` returns `inspect_only` and leaves the game closed. Once registered, check the integration with 48 runs.
 
-## Use the lab with Codex
+```sh
+python3 lab.py doctor --project "$GAME" --steps 12
+python3 lab.py play --project "$GAME" --preset smoke --controls none
+```
 
-Run these commands from the repository root. They keep an existing installation in place and print the lab directory the skill will use.
+The runner supports Godot 4 GDScript. Projects that depend on C#, autoloads, native extensions or online services may need a separate offline entry point. Run only trusted projects. Check snapshots and experiments before sharing them. They can contain game source, local paths and player records.
+
+### Ask Codex to run a playtest
+
+Run these commands from the repository root. They preserve any existing installation and print the lab directory in use.
 
 ```sh
 mkdir -p "$HOME/.codex/skills"
@@ -74,12 +136,8 @@ fi
 python3 "$target/scripts/lab.py" --root
 ```
 
-> Use $godot-playtest-lab to play the game in this directory. Where do beginners and experts lose? Show one replay from each group, suggest one change and tell me how to test it.
+> Use $godot-playtest-lab to playtest the game in this folder. Where do beginners and experts lose? Show one replay for each group. Suggest one change and explain how to test it.
 
-Other assistants can run `python3 lab.py brief --experiment relay-smoke --json` and read the `experience` field for scores, trends, suggestions and file paths. [Skill](skills/godot-playtest-lab/SKILL.md) · [Agent guide](docs/agent.md)
+Other agents can run `python3 lab.py brief --experiment snake-pilot --json` and read `experience` for scores, trends, recommendations and file paths.
 
-## Tests and local data
-
-Run the test suite with `python3 -m unittest discover -s tests -v`. Check staged files before sharing. `archives/` can contain game source. Experiments, drafts and feedback can include local paths and personal data. Git ignores these directories and new local adapters by default.
-
-[CLI guide](docs/cli.md) · [Model and equations](docs/model.md) · [Metric definitions](docs/metrics.tsv) · [Research notes](docs/research.md)
+[CLI and troubleshooting](docs/cli.md) · [Agent guide](docs/agent.md) · [Skill](skills/godot-playtest-lab/SKILL.md) · [Metrics](docs/metrics.tsv) · [Research](docs/research.md)

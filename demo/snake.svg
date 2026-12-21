@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 864 472" width="864" height="472" role="img" aria-labelledby="title desc">
+  <title id="title">Snake • turn 29 and the right-turn replay</title>
+  <desc id="desc">In the logged run the snake went straight into the wall. Turning right eats the fourth fruit. There are seven moves left and the shortest route to the fifth fruit takes nine. The tail moves out of the way on steps two and three.</desc>
+  <defs>
+    <pattern id="tiles" width="48" height="48" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="46" height="46" rx="6" fill="#234340"/>
+    </pattern>
+    <g id="board">
+      <rect width="336" height="336" rx="6" fill="url(#tiles)"/>
+      <path d="M120 24V120H168V72H216V120" fill="none" stroke="#60d9af" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="216" cy="119" r="5" fill="#164a46"/>
+    </g>
+    <g id="fruit">
+      <path d="M0 -12Q0 -24 13 -21Q11 -10 0 -12" fill="#cdff91"/>
+      <circle r="15" fill="#ff806f"/>
+      <circle cx="-5" cy="-5" r="3.5" fill="#ffe2bb"/>
+    </g>
+    <g id="head">
+      <rect x="-19" y="-19" width="38" height="38" rx="14" fill="#d6ff81"/>
+      <path d="M-8 -10v5M8 -10v5" stroke="#102825" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <g id="steps" fill="#b6d4ce">
+      <rect x="-12" y="-14" width="9" height="17" rx="4"/>
+      <rect x="-12" y="6" width="9" height="5" rx="2"/>
+      <rect x="3" y="-9" width="9" height="17" rx="4"/>
+      <rect x="3" y="11" width="9" height="5" rx="2"/>
+    </g>
+    <g id="header">
+      <rect x="1" y="24" width="94" height="44" rx="12" fill="#234340"/>
+      <use href="#fruit" x="153" y="48"/>
+      <use href="#steps" x="288" y="45"/>
+    </g>
+  </defs>
+  <rect width="864" height="472" fill="#102827" rx="24"/>
+  <g font-family="Helvetica,Arial,sans-serif" font-size="26" font-weight="bold" fill="#f3fff3">
+    <g transform="translate(40 0)">
+      <use href="#header"/>
+      <text x="20" y="55">#29</text>
+      <text x="181" y="55">3/5</text>
+      <text x="315" y="55">8</text>
+      <g transform="translate(0 104)">
+        <use href="#board"/>
+        <use href="#head" x="120" y="24"/>
+        <use href="#fruit" x="168" y="24"/>
+        <path d="M120 6V-10M112 -30L128 -14M112 -14L128 -30" fill="none" stroke="#ff806f" stroke-width="5" stroke-linecap="round"/>
+        <path d="M132 24H150M144 17L151 24L144 31" fill="none" stroke="#102827" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/>
+        <path d="M132 24H150M144 17L151 24L144 31" fill="none" stroke="#ffdc72" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+      </g>
+    </g>
+    <path d="M408 250H454M437 233L454 250L437 267" fill="none" stroke="#d6ff81" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(488 0)">
+      <use href="#header"/>
+      <text x="20" y="55">#30</text>
+      <text x="181" y="55">4/5</text>
+      <text x="315" y="55">7</text>
+      <g transform="translate(0 104)">
+        <use href="#board"/>
+        <path d="M120 24H168" stroke="#60d9af" stroke-width="31" stroke-linecap="round"/>
+        <use href="#head" transform="translate(168 24) rotate(90)"/>
+        <path d="M187 24H216V312" fill="none" stroke="#ffdc72" stroke-width="5"/>
+        <path d="M216 312H120" fill="none" stroke="#ff806f" stroke-width="5" stroke-dasharray="6 4"/>
+        <g fill="#ffdc72" stroke="#102827" stroke-width="2">
+          <circle cx="216" cy="24" r="16"/>
+          <circle cx="216" cy="72" r="16"/>
+          <circle cx="216" cy="120" r="16"/>
+          <circle cx="216" cy="168" r="16"/>
+          <circle cx="216" cy="216" r="16"/>
+          <circle cx="216" cy="264" r="16"/>
+          <circle cx="216" cy="312" r="16"/>
+          <circle cx="168" cy="312" r="16" fill="#ff806f"/>
+        </g>
+        <use href="#fruit" x="120" y="312"/>
+        <g text-anchor="middle" font-size="21" fill="#102827">
+          <text x="216" y="31">1</text><text x="216" y="79">2</text>
+          <text x="216" y="127">3</text><text x="216" y="175">4</text>
+          <text x="216" y="223">5</text><text x="216" y="271">6</text>
+          <text x="216" y="319">7</text><text x="168" y="319">8</text>
+          <text x="120" y="319">9</text>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

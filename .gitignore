@@ -11,8 +11,17 @@
 /private/
 /adapters/*
 !/adapters/relay/
+!/adapters/snake/
+/adapters/snake/*
+!/adapters/snake/adapter.json
+!/adapters/snake/pt_adapter.gd
 /fixtures/*
 !/fixtures/relay/
+!/fixtures/snake/
+/fixtures/snake/*
+!/fixtures/snake/project.godot
+!/fixtures/snake/snake.gd
+!/fixtures/snake/snake.tscn
 /config/*
 !/config/default.json
 !/config/exploration.json
