@@ -55,6 +55,7 @@ SUITES = {
     },
 }
 CONTRASTS = [
+    ("fresh_planning", "fresh_deep", "fresh_shallow", "空白记忆和首局进度 · 前瞻减不前瞻"),
     ("transfer", "new_keep", "new_clear", "陌生种子 · 记忆减清空"),
     ("old", "old_keep", "old_clear", "旧图 · 记忆减清空"),
     ("fixed", "fixed_keep", "fixed_clear", "新图 · 固定首局存档，记忆减清空"),
@@ -71,6 +72,13 @@ CONTRASTS = [
 
 
 def arms(suite):
+    # This separate experiment intentionally stays out of the historical 'all'
+    # suite. Its cost and starting progress differ from the learned controls.
+    if suite == "fresh_planning":
+        return {
+            "fresh_deep": ("fixed", False, "agent", dict(plan=12, width=8)),
+            "fresh_shallow": ("fixed", False, "agent", dict(plan=0, width=0)),
+        }
     return {k: v for name, d in SUITES.items() if suite in ("all", name) for k, v in d.items()}
 
 
@@ -291,7 +299,11 @@ def run_controls(a):
         suite=a.suite,
         planned=len(players) * len(cases),
         formula="paired-controls-1",
-        assignment="按身份第 N 局的开局进度和终局记忆克隆。固定进度分支另取第 1 局开局。",
+        assignment=(
+            "使用首局开始的存档与空白记忆。"
+            if a.suite == "fresh_planning"
+            else "按身份第 N 局的开局进度和终局记忆克隆。固定进度分支另取第 1 局开局。"
+        ),
     )
     start = time.monotonic()
     lock = threading.Lock()

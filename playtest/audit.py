@@ -191,6 +191,8 @@ def audit_branches(path, z, deep):
 
 def audit(path, deep=False):
     from .experience import audit_report
+    from .health import AuditTraces
+    from .health import audit_report as audit_health
 
     path = Path(path).resolve()
     out = path / "analysis"
@@ -287,6 +289,7 @@ def audit(path, deep=False):
         decisions = 0
         events = 0
         ordered = []
+        trace_check = AuditTraces(path, m, z) if deep else None
         for p in m["players"]:
             pid = p["id"]
             af = out / "players" / (pid + ".json.gz")
@@ -359,6 +362,7 @@ def audit(path, deep=False):
                 )
                 block = json.loads(gzip.decompress(base64.b64decode(blocks[i - 1], validate=True)))
                 inspect_steps(raw, m["config"]["log"] == "full", block)
+                trace_check.verify(pid, r, raw)
                 decisions += len(raw["steps"])
                 events += sum(len(s["feedback"]["events"]) for s in raw["steps"])
                 mem = raw["memory_out"]
@@ -410,5 +414,6 @@ def audit(path, deep=False):
             measurement_hash=version,
         )
         result["experience"] = audit_report(path, z)
+        result["health"] = audit_health(path, m, z)
         dump(path / "verification" / ("audit-deep.json" if deep else "audit.json"), result)
         return result

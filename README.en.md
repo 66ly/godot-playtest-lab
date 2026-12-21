@@ -6,6 +6,8 @@ Godot Playtest Lab helps indie developers playtest a Godot 4 game locally. Conne
 
 Say beginners keep dying in the first room of your demo. Would an earlier warning help? Would two more seconds help more? The report breaks down losses by player group, links findings to replays, and suggests a change to test. You can [compare builds](docs/cli.md#版本对照) with the same players and level seeds.
 
+You can also set goals before anyone plays. Say you want beginners to win at least one run in five and experts to have a reason to think. The [design report](docs/health.md#english) shows which goals the runs met, which they missed and which need more evidence.
+
 ## Who plays and how often
 
 The lab combines four skill levels (beginner, regular, experienced and expert) with six play styles for 24 groups.
@@ -71,6 +73,18 @@ We ran a larger test with 480 simulated players and 25 runs each. In the separat
 
 [Check move 29 and the 12,000-run study](demo/snake.md#english) · [Another example with earlier warnings and longer input windows](demo/README.md#english) · [Download the bilingual Signal Relay replay viewer](https://github.com/66ly/godot-playtest-lab/raw/refs/heads/main/demo/index.html)
 
+### What would you change first?
+
+We ran a second Snake study on 12 fresh sets of maps, with nine targets set in advance. Beginners won only 45 of 360 runs. Experts won 326 of 360. A useful next experiment would change where the first two pieces of fruit spawn while keeping the move limit.
+
+| Design goal | Observed | 95% simulation interval | Verdict |
+|---|---:|---:|---|
+| Beginners lose at most 80% of runs | 87.50% | 82.78% to 92.23% | Missed |
+| Lookahead adds at least 5 percentage points to the win rate | +6.25 points | −2.43 to +13.89 | Inconclusive |
+| At least 30% try a new interaction on run five | 16.67% | 11.10% to 23.61% | Missed |
+
+[Read the findings](demo/health.md#english) · [Download the interactive report in Chinese](https://github.com/66ly/godot-playtest-lab/raw/refs/heads/main/demo/health.html) · [See all nine targets](templates/snake-health.json)
+
 ## How to install
 
 You need Python 3.9+, [Godot 4 Standard](https://godotengine.org/download/) and a POSIX system with Python’s `resource` and `fcntl` modules. Tested on macOS with Godot 4.7.1. Everything runs locally without third-party Python packages or API keys. Most generated reports and command help are in Chinese.
@@ -96,6 +110,20 @@ python3 lab.py play --project fixtures/snake --preset pilot --workers 3 \
 Open `experiments/snake-pilot/report/index.html`. Select **体验** for the findings, then **分组、个人记录和算法** to compare groups. The same folder contains `SUMMARY.md`. For the replay above, open `players/usual-strategy-002.html` and select run 5. [Replay move 29](demo/snake.md#english)
 
 Use a fresh `--id` for each experiment. To try the game yourself, open `fixtures/snake/project.godot` in Godot. Each arrow key press moves one square. Space restarts the game.
+
+### Check your design goals
+
+The second study uses a separate seed and nine targets. Open `report/health.html` inside the experiment folder to compare four skill levels and six play styles. Expand a row to see the denominator, uncertainty and a proposed follow-up.
+
+```sh
+python3 lab.py play --project fixtures/snake --preset design \
+  --config templates/snake-health-run.json --targets templates/snake-health.json \
+  --controls core --deep --id snake-design --workers 3
+python3 lab.py health --experiment snake-design --verify
+python3 lab.py health-check
+```
+
+Use `health --experiment ID --catalog` to list measurements. To try new targets on saved runs, use `health --experiment ID --targets review.json`. The report labels this as a retrospective review. To check what one rule changes and what it costs, [register a matched experiment](docs/health-experiment.md#english).
 
 ### Connect your game
 

@@ -45,6 +45,9 @@ def arg_parser():
     from .experience.validation import commands
 
     commands(entry)
+    from .health import cli as health_cli
+
+    health_cli.commands(entry)
     catalog = entry("catalog", "列出本地实验，可按目录、版本和名称查找")
     catalog.add_argument("--base", help="替换默认 experiments 根目录")
     catalog.add_argument("--match", default="")
@@ -61,6 +64,7 @@ def arg_parser():
     check.add_argument("--config")
     check.add_argument("--scenario")
     play = entry("play", "独立项目一键试玩，自动核对、配对和生成报告", "paw")
+    play.add_argument("--targets", help="开局前登记设计目标 JSON，原样存入实验计划")
     play.set_defaults(project=".")
     play.add_argument("--preset", default="pilot")
     play.add_argument("--id")
@@ -86,6 +90,7 @@ def arg_parser():
     r.add_argument("--out", help="指定实验目录，必须为空")
     r.add_argument("--version-tag", default="workspace")
     r.add_argument("--config", help="JSON 覆盖项")
+    r.add_argument("--targets", help="开局前登记设计目标 JSON，原样存入实验计划")
     r.add_argument("--seeds", help="按身份号及局序排列的 JSON 整数数组")
     r.add_argument("--replicas", type=int)
     r.add_argument("--episodes", type=int)
@@ -187,6 +192,10 @@ def arg_parser():
 
 def invoke(a):
     cmd = a.cmd
+    if cmd in ("health", "intervention", "health-check"):
+        from .health import cli as health_cli
+
+        return health_cli.execute(a)
     if cmd in ("reference", "validate"):
         from .experience.validation import run
 
@@ -236,12 +245,15 @@ def invoke(a):
         return result
     if cmd in ("run", "resume"):
         if cmd == "run":
+            from .health.cli import settings as health_settings
+
+            options = health_settings(load(a.config) if a.config else {}, a)
             path, m = manifest(
                 a.project,
                 a.preset,
                 a.id,
                 a.out,
-                a.config,
+                options,
                 a.adapter,
                 a.godot,
                 a.scenario,

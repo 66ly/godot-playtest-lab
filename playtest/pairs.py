@@ -295,4 +295,7 @@ def operate(a):
     from .experience import viewer_ready
 
     viewer_ready(folder, a.source, a.name)
+    from .health import viewer_ready as health_viewer_ready
+
+    health_viewer_ready(folder, a.source, a.name)
     return dict(info, entry=str(target / "index.html"))

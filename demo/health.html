@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; style-src 'unsafe-inline'; script-src 'sha256-bXWkSgxVEPylAQz0C1SpobD0oJRMkz9cjjhgus7Vg1s='">
+<title>游戏设计健康诊断 · Snake Orchard Lab · Godot Playtest Lab</title>
+<style>/* Standalone file. All labels, values and judgements are rendered by Python. */
+:root{
+  --ink:#142e32;--muted:#4b6467;--line:#d7e1dd;--teal:#075c51;--paper:#f4f5f1;
+  --grid:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.92fr) 96px 12px;
+  color-scheme:light;font-variant-numeric:tabular-nums;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);overflow-wrap:anywhere;
+  font:15px/1.68 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+[hidden]{display:none!important}
+a{color:var(--teal);text-underline-offset:4px;text-decoration-thickness:1px}
+a:hover{color:#112c83}
+small,.intro,.meta,footer,.profile span{color:var(--muted);font-size:13px}
+small{display:block}
+h1,h2,h3,p,ul,ol{margin:0}
+h1,h2,h3{line-height:1.32;letter-spacing:-.025em}
+h1{font-size:clamp(26px,3.4vw,44px);margin:7px 0 5px}
+h2{font-size:23px;margin:0 0 12px}
+h3{font-size:16px}
+button,select,input{font:inherit;color:inherit;cursor:pointer}
+button,select{border:1px solid #c4d3ce;border-radius:8px;background:#fff;padding:6px 11px;min-height:38px}
+button:hover,select:hover{background:#edf5ef;border-color:#8bad9e}
+:focus-visible{outline:3px solid #1b69cd;outline-offset:2px}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,main{max-width:1270px;width:calc(100% - 80px);margin:auto}
+nav,nav a,footer,.links,.profile,.filters,.tabs,.filters label,.decision,.legend,.legend span,.bar{display:flex;align-items:center}
+nav,.links,.filters,.tabs,.legend{flex-wrap:wrap}
+nav{min-height:67px;gap:8px 23px;font-size:14px}
+nav a{text-decoration:none;color:var(--muted);min-height:34px}
+nav a:hover{text-decoration:underline}
+.brand{margin-right:auto;color:var(--ink);gap:10px;font-size:17px;font-weight:750;white-space:nowrap}
+main{padding:24px 0 32px}
+section:not(.hero){margin-top:30px;scroll-margin-top:12px}
+.pass{--tone:#0c6654;--bg:#e2f5eb;--mark:#8ae4bb}
+.watch{--tone:#885000;--bg:#fcf0cf;--mark:#ffce72}
+.fail{--tone:#a32e24;--bg:#fee8e4;--mark:#ff927b}
+.unknown{--tone:#496071;--bg:#ebf0f4;--mark:#a6babe}
+.hero{display:grid;grid-template-columns:minmax(0,1.23fr) minmax(345px,1fr);align-items:center;
+  gap:38px;padding:27px 36px 30px;background:#0b3739;color:white;border-radius:18px 18px 0 0}
+.project{font-size:13px;letter-spacing:.02em;color:#abe6cf}
+.batch{color:#e1f1ec}
+.verdict{font-weight:650;margin-top:19px;font-size:16px}
+.bar{height:8px;border-radius:5px;overflow:hidden;gap:3px;margin:9px 0 10px}
+.bar i,.legend span:before{display:block;height:100%;background:var(--mark)}
+.legend{font-size:13px;gap:6px 18px}
+.legend span{gap:7px;white-space:nowrap}
+.legend span:before{content:"";width:8px;height:8px;border-radius:50%}
+.figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;
+  border-left:1px solid #ffffff42;padding:4px 0 4px clamp(24px,3.2vw,46px)}
+.figures strong{display:block;font-size:clamp(31px,3.1vw,45px);letter-spacing:-.03em;line-height:1.28;
+  margin:4px 0;color:#aaf0cb}
+.figures div:nth-child(2) strong{color:#fff}
+.figures small,.figures p{color:#d4e5e4}
+.figures p{grid-column:1/-1;font-size:13px;max-width:34em}
+.profile,.picks,.results,.info,.experiments{background:white;border:1px solid var(--line);border-radius:13px}
+.profile{border-radius:0 0 16px 16px;padding:13px 26px;font-size:14px;justify-content:space-between;gap:16px}
+.profile a{flex-shrink:0}
+.picks{padding:0;list-style:none}
+.picks li+li,.experiments article+article{border-top:1px solid var(--line)}
+.picks a{display:grid;align-items:center;grid-template-columns:38px minmax(0,1fr) minmax(0,1.5fr) 20px;
+  gap:16px;padding:14px 20px;text-decoration:none;color:var(--ink)}
+.picks a:hover,.check summary:hover{background:#f5fbf8}
+.picks li:first-child a{border-radius:12px 12px 0 0}
+.picks li:last-child a{border-radius:0 0 12px 12px}
+.picks a:hover b{text-decoration:underline}
+.picks a>span:last-child{font-size:21px;color:var(--teal)}
+.picks a>span:nth-child(3){font-size:14px}
+.rank,.badge{color:var(--tone);background:var(--bg);text-align:center;padding:4px 10px;
+  border-radius:7px;font-size:13px;font-weight:670;white-space:nowrap}
+.rank{font-family:ui-monospace,monospace}
+.experiments article,.info{padding:18px 22px}
+.experiments h3,.info h3{margin-bottom:7px}
+.experiments p,.detail p,.info{font-size:14px}
+.experiments p+p,.detail p+p{margin-top:7px}
+.intro{font-size:14px;margin-top:-6px;line-height:1.9}
+.chart-key{display:inline-block}
+.chart-key i{display:inline-block;width:18px;height:12px;background:#bde8d6;vertical-align:middle;margin:0 5px 2px 0}
+.filters,.tabs{gap:7px}
+.filters{margin-top:13px;font-size:13px}
+.filters label{gap:4px;cursor:pointer;min-height:37px}
+.filters input{accent-color:var(--teal);width:16px;height:16px}
+.filters select{max-width:min(205px,100%)}
+.filters button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.filters button#reset{background:transparent;border:0;color:var(--teal);text-decoration:underline;text-underline-offset:4px}
+.filters output{color:var(--muted);margin-left:auto;white-space:nowrap}
+.results{margin-top:12px}
+.columns,.check summary{display:grid;grid-template-columns:var(--grid);gap:18px;align-items:center;padding:15px 22px}
+.columns{padding-top:10px;padding-bottom:10px;color:#435d5a;font-size:13px;font-weight:600;background:#eef4f0;
+  border-radius:12px 12px 0 0}
+.columns span:last-child{text-align:center}
+.check{scroll-margin-top:16px;border-top:1px solid var(--line)}
+.check summary{list-style:none;cursor:pointer}
+.check summary::-webkit-details-marker{display:none}
+.check:last-of-type:not([open]) summary{border-radius:0 0 12px 12px}
+.check summary:after{content:"";width:7px;height:7px;border-right:2px solid #506762;border-bottom:2px solid #506762;
+  transform:rotate(45deg);align-self:center}
+.check[open] summary:after{transform:rotate(225deg)}
+.check[open] summary{box-shadow:inset 4px 0 var(--tone);background:#f8fbfa}
+.question{font-weight:650;font-size:16px}
+.question small{font-weight:450;margin-bottom:4px}
+.question small b{font-family:ui-monospace,monospace;color:var(--tone);margin-right:9px}
+.result strong{font-size:19px;font-weight:670}
+.target{font-size:14px}
+.target span{display:none}
+.target .range{display:block;width:100%;max-width:194px;margin-top:4px;fill:var(--tone)}
+.decision{flex-direction:column;gap:4px;justify-content:center}
+.hard{font-size:12px;font-weight:600;color:#6d401d}
+.detail{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:31px;
+  padding:18px 27px 22px;border-top:1px dashed var(--line)}
+.detail h3{font-size:14px;margin-bottom:7px;color:var(--teal)}
+.detail p b{margin-right:10px}
+.detail .links a{font-size:13px}
+.detail>div+div{padding-left:22px;border-left:1px solid var(--line)}
+.links{gap:9px 22px;margin-top:14px}
+.links:empty{display:none}
+.methods{font-size:13px;margin-top:12px}
+.methods ol{padding:0;list-style:none}
+.methods li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;
+  align-items:center;margin-top:8px}
+.methods span:last-child{grid-column:1/-1;color:var(--muted);font-size:12px}
+.methods meter{grid-column:2;width:clamp(90px,13vw,206px);height:14px}
+.methods meter::-webkit-meter-optimum-value{background:#127869}
+.methods meter::-moz-meter-bar{background:#127869}
+.info h3{margin-top:16px;font-size:15px}
+.info ul{padding-left:20px;margin-top:10px}
+.info ul:empty{display:none}
+.info li+li{margin-top:6px}
+.info small{margin-top:16px}
+#empty{padding:23px}
+footer{margin-top:24px;justify-content:space-between}
+@media(max-width:1030px){
+  nav,main{width:calc(100% - 42px)}
+  .hero{padding:25px;gap:24px}
+  .columns,.check summary{padding-left:14px;padding-right:14px;gap:11px}
+  .detail{padding:16px;gap:18px}
+  .detail>div+div{padding-left:18px}
+  .legend{gap:4px 12px}
+  .filters .tabs{width:100%}
+}
+@media(max-width:800px){
+  .hero{grid-template-columns:minmax(0,1fr);gap:18px;padding:22px}
+  .figures{border-left:0;padding:15px 0 0;border-top:1px solid #ffffff42;gap:11px}
+  .figures p{max-width:none}
+  .profile{padding:15px;align-items:flex-start;flex-direction:column;gap:7px}
+  .picks a{grid-template-columns:38px minmax(0,1fr) 20px;gap:6px 13px;padding:15px}
+  .picks a>span:nth-child(3){grid-column:2/-1}
+  .picks a>span:last-child{grid-column:3;grid-row:1}
+  .columns{display:none}
+  .check:first-of-type{border:0}
+  .check summary{grid-template-columns:minmax(0,1fr) minmax(0,.85fr) 12px;align-items:start;
+    padding:15px;gap:10px 9px}
+  .check summary:after{grid-row:1;grid-column:3}
+  .decision{grid-row:1;grid-column:2/3;align-items:flex-end}
+  .question{grid-column:1/2}
+  .result{grid-column:1;grid-row:2}
+  .target{grid-column:2/-1;grid-row:2;align-self:center}
+  .target span{display:inline;color:var(--muted);font-size:12px}
+  .result strong{font-size:17px}
+  .detail{grid-template-columns:minmax(0,1fr);gap:14px}
+  .detail>div+div{border-left:none;padding-left:0;border-top:1px solid var(--line);padding-top:14px}
+  nav{gap:4px 13px}
+}
+@media(max-width:580px){
+  nav,main{width:calc(100% - 24px)}
+  nav{font-size:13px;gap:4px 12px;min-height:54px}
+  .brand{font-size:15px;gap:6px}
+  .brand svg{width:26px;height:26px}
+  nav a:nth-child(2){display:none}
+  main{padding-top:13px}
+  h2{font-size:20px}
+  .hero{padding:18px;gap:14px}
+  .hero p,.batch{font-size:13px}
+  .hero p.verdict{font-size:16px;margin-top:14px}
+  .figures strong{font-size:29px}
+  .figures p,.legend,.hero .project{font-size:12px}
+  .legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+  .legend span{gap:6px}
+  .filters button,.filters select{padding:7px;min-height:40px}
+  .filters button#reset{padding:5px}
+  .filters select{width:calc(50% - 5px);max-width:100%}
+  .tabs{gap:5px}
+  .tabs button{padding:6px}
+  .detail,.check summary,.experiments article,.info{padding:14px}
+  .check summary{grid-template-columns:minmax(0,1fr) auto 12px}
+  .question{font-size:15px}
+  .result,.target{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;column-gap:8px}
+  .result small:first-child{flex:1}
+  .result strong:first-child:before{content:"实测　";font-weight:450;font-size:12px;color:var(--muted)}
+  .result small:last-child:not(:empty){flex-basis:100%}
+  .target{grid-row:3;font-size:13px}
+  .target .range{flex:1;min-width:95px;max-width:152px;margin:0 0 0 auto}
+  .result strong{font-size:16px}
+  .badge{padding:3px 7px}
+  .check small{font-size:12px}
+  .picks a>span:nth-child(3){grid-column:1/-1}
+}
+@media(max-width:375px){
+  nav{gap:4px 10px}
+  .brand{font-size:14px}
+  .chart-key{font-size:12px}
+  .tabs button{font-size:12px}
+  .hero{padding:14px}
+}
+@media print{
+  header,.filters,.links,footer,.profile a{display:none}
+  body,.hero,.figures,.hero *{background:white;color:#122b31!important}
+  main{width:100%;padding:0}
+  .hero{padding:0 0 10px}
+  .hero .bar,.hero .legend span:before{display:none}
+  .check,.picks li,.experiments article{break-inside:avoid}
+  .check summary:after{content:none}
+  section:not(.hero){margin-top:16px}
+}
+#offers,#other{background:white;border:1px solid var(--line);border-radius:12px;margin-top:12px}
+#offers summary,#other>summary{font-weight:650;padding:14px 20px;cursor:pointer}
+#offers p,#other>p{font-size:14px;padding:0 20px 12px}
+#offers table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:right;font-size:14px}
+#offers th,#offers td{padding:7px 15px;border-top:1px solid var(--line)}
+#offers th:first-child{text-align:left;width:37%}
+#offers thead th{background:#eef4f0}
+#offers tbody th{font-weight:500}
+#offers button{font-weight:600;border:0;padding:0;background:transparent;min-height:31px}
+#offers button:after{content:" ↕"}
+#offers th[aria-sort="descending"] button:after{content:" ↓"}
+#offers th[aria-sort="ascending"] button:after{content:" ↑"}
+@media(max-width:580px){
+  #offers table{font-size:12px}
+  #offers th,#offers td{padding:7px 4px}
+  #offers th:first-child{width:31%;padding-left:10px}
+  #offers th:last-child,#offers td:last-child{padding-right:10px}
+}
+
+.observation{border-top:1px solid var(--line)}
+.observation summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 10px;
+  gap:12px;padding:8px 20px;align-items:center;cursor:pointer;list-style:none}
+.observation summary:hover{background:#f6faf8}
+.observation summary::-webkit-details-marker{display:none}
+.observation summary:after{content:"+";color:var(--teal);font-size:18px}
+.observation[open] summary:after{content:"−"}
+.observation>div{padding:14px 20px;background:#f7faf8;font-size:14px}
+.observation p+p,.links+p{margin-top:7px}
+.observation .methods{max-width:440px}
+@media(max-width:650px){
+  .observation summary{grid-template-columns:minmax(0,1fr) auto 10px;gap:5px 9px;padding:10px 14px;font-size:14px}
+  .observation summary>small{grid-row:2;grid-column:1/-1}
+  .observation summary strong{max-width:135px}
+}
+
+.cohort-labels,.cohort summary{display:grid;grid-template-columns:minmax(0,1.32fr) repeat(7,minmax(0,1fr)) 14px;
+  align-items:center;text-align:right;gap:7px;padding:12px 18px}
+.cohort-labels{margin-top:16px;background:#e6ede8;color:#3a5657;font-size:13px;border-radius:10px 10px 0 0}
+.cohort{background:white;border-top:1px solid var(--line)}
+.cohort summary{cursor:pointer;list-style:none}
+.cohort summary::-webkit-details-marker{display:none}
+.cohort summary:hover{background:#f5faf7}
+.cohort-labels b,.cohort summary b{text-align:left}
+.cohort summary em{font-size:12px;color:var(--muted);font-weight:400;font-style:normal;display:block}
+.cohort summary small{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+.cohort summary:after{content:"+";color:var(--teal);font-size:18px}
+.cohort[open] summary:after{content:"−"}
+.cohort-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:#edf4ef;padding:14px}
+.cohort-facts>div{background:white;padding:14px;font-size:14px;border-radius:10px}
+.cohort-facts p{margin-top:6px}
+@media(max-width:960px){
+  .cohort-labels{display:block}.cohort-labels span{display:none}.cohort-labels b{display:block}
+  .cohort summary{grid-template-columns:repeat(4,minmax(0,1fr));padding:12px;text-align:left;position:relative}
+  .cohort summary:after{position:absolute;top:9px;right:14px}
+  .cohort summary small{position:static;clip-path:none;width:auto;height:auto;font-size:12px}
+}
+@media(max-width:620px){
+  .cohort summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cohort summary b{grid-column:1/-1}.cohort summary em{display:inline}
+  .cohort-facts{grid-template-columns:minmax(0,1fr);padding:8px}
+}
+</style></head>
+<body id="top">
+<header><nav aria-label="报告导航"><a href="#top" class="brand">
+<svg aria-hidden="true" viewBox="0 0 36 36" width="32" height="32"><rect width="36" height="36" rx="10" fill="#0b574c"/><path d="M9 25V13l9 6 9-11v16" stroke="#aefbd3" stroke-width="3" fill="none"/><circle cx="9" cy="25" r="3" fill="#ffc77c"/><circle cx="27" cy="9" r="3" fill="white"/></svg>
+试玩实验室 · 贪吃蛇公开示例</a>
+<a href="#checks">逐项检查</a><a href="#cohorts">模拟玩家分组</a><a href="#data">证据范围</a></nav></header>
+<main><section class="hero">
+      <div><p class="project">Snake Orchard Lab　/　snake-design</p>
+      <h1>游戏设计健康诊断</h1>
+      <p class="batch">288 名模拟玩家 · 1,440 局 · design</p>
+      <p class="verdict">部分目标有偏差</p>
+      <div class="bar" aria-hidden="true"><i class="pass" style="flex:1"></i><i class="watch" style="flex:5"></i><i class="fail" style="flex:3"></i></div><div class="legend"><span class="pass">已达标 1</span><span class="watch">待核实 5</span><span class="fail">偏离目标 3</span><span class="unknown">证据不足 0</span></div></div>
+      <div class="figures"><div><span>目标达成度</span><strong>11.1%</strong>
+      <small>1 / 9 项已达标</small></div>
+      <div><span>证据覆盖率</span><strong>100%</strong>
+      <small>9 / 9 项可评估</small></div>
+      <p>分母包含全部目标。达成度只计已达标的项目，覆盖率还计入待核实和偏离目标的项目。真人感受需另行验证。</p></div></section>
+      <div class="profile"><div><b>贪吃蛇 · 五局短挑战</b>　示范怎样把设计意图写成可检验的问题。目标值只用于这个短挑战的示例，换游戏时请另设。 <span>试玩前已登记在本批配置中</span></div>
+      </div><section><h2>先看这几项</h2><ol class="picks"><li><a class="fail" href="#goal-challenge_learn">
+          <span class="rank">P1</span>
+          <span><b>入门玩家至少能赢两成吗？</b><small>入门组 · 偏离目标 · 单局失败率 87.5%</small></span>
+          <span>只把前两个果子的生成位置移离边界。</span><span aria-hidden="true">↘</span></a></li><li><a class="fail" href="#goal-discovery_late">
+          <span class="rank">P1</span>
+          <span><b>到第五局仍在尝试新互动吗？</b><small>全体模拟玩家 · 偏离目标 · 末段重玩的新互动占比 16.67%</small></span>
+          <span>只改变后段已有机制的组合顺序，保持总内容量相同。</span><span aria-hidden="true">↘</span></a></li><li><a class="fail" href="#goal-friction">
+          <span class="rank">P1</span>
+          <span><b>会反复在相似情境下以同一方式失败吗？</b><small>全体模拟玩家 · 偏离目标 · 同场景同因再败率 62.73%</small></span>
+          <span>挑一个重复败因，在失败之前试另一种当时可见的操作。</span><span aria-hidden="true">↘</span></a></li><li><a class="watch" href="#goal-challenge_expert">
+          <span class="rank">P2</span>
+          <span><b>高手仍有失误的可能吗？</b><small>高手组 · 待核实 · 单局失败率 9.44%</small></span>
+          <span>先用独立开局复核区间。若偏差仍在，先按能力和关卡定位失败最集中的位置，只改变该处的一个难点。</span><span aria-hidden="true">↘</span></a></li><li><a class="watch" href="#goal-planning">
+          <span class="rank">P2</span>
+          <span><b>提前想一步，胜率能提高至少 5 个百分点吗？</b><small>全体模拟玩家 · 待核实 · 前瞻带来的胜率差 +6.25 个百分点</small></span>
+          <span>先用独立开局复核区间。若偏差仍在，仅改变前瞻预算，在没有用过的地图上保留同一观察范围。</span><span aria-hidden="true">↘</span></a></li></ol></section>
+<section id="checks"><h2>逐项检查</h2>
+<p class="intro">展开查看判断依据和复测建议。<span class="chart-key"><i></i>目标　<b>●</b> 实测　<b>├─┤</b> 95% 区间。各行刻度独立。</span></p>
+<div class="filters" hidden>
+      <div class="tabs" role="group" aria-label="按判断筛选"><button type="button" data-filter="" aria-pressed="true">全部 9</button><button type="button" data-filter="fail" aria-pressed="false">偏离目标 3</button><button type="button" data-filter="watch" aria-pressed="false">待核实 5</button><button type="button" data-filter="pass" aria-pressed="false">已达标 1</button></div>
+      <select aria-label="维度" name="dimension"><option value="">全部维度</option><option value="系统稳定性">系统稳定性</option><option value="挑战曲线">挑战曲线</option><option value="策略深度">策略深度</option><option value="决策质量">决策质量</option><option value="节奏与爽点">节奏与爽点</option><option value="内容寿命">内容寿命</option><option value="公平风险">公平风险</option><option value="成长质量">成长质量</option></select><select aria-label="人群" name="audience"><option value="">全部人群</option><option value="全体模拟玩家">全体模拟玩家</option><option value="入门组">入门组</option><option value="高手组">高手组</option></select><label><input type="checkbox" name="hard" value="1"> 仅硬性目标</label><button id="reset" type="button">重置</button>
+      <output aria-live="polite"></output></div>
+<div class="results"><div class="columns" aria-hidden="true">
+<span>设计问题</span><span>实测结果</span><span>设计目标</span><span>判断</span></div>
+<details class="check pass" id="goal-faults" data-status="pass"
+        data-dimension="系统稳定性" data-audience="全体模拟玩家" data-hard="1">
+      <summary>
+        <span class="question"><small>系统稳定性 · 全体模拟玩家</small>这一批有卡死或异常中断吗？</span>
+        <span class="result"><small>异常或截断的对局占比</small><strong>0%</strong><small></small></span>
+        <span class="target"><span>目标 </span>最多 0%（仅本批）<svg class="range" viewBox="0 0 200 20" aria-hidden="true"><path d="M5 10H195" stroke="#c1d2cf" stroke-width="1.5"/><rect x="5.00" y="2" width="2.00" height="16" rx="2" fill="#bde8d6"/><circle cx="5.00" cy="10" r="4" stroke="#fff" stroke-width="1.3"/></svg></span>
+        <span class="decision"><span class="badge">已达标</span><span class="hard">硬性目标</span></span>
+      </summary>
+      <div class="detail">
+        <div><h3>判断依据</h3><p>本批观测达到目标。</p><p><b>局限</b>含适配器与策略错误、超时和疑似卡死。请先定位来源，未开局的计划不计。</p><p><b>其他解释</b>超时、日志缺失和操作脚本出错都可能导致截断。</p><p><b>下一步</b>先在相同起点重放第一条异常，再单独增加执行预算。</p><p><b>如何复测</b>对照两次的末步和中断原因。确认能正常结算后再解释通关率。</p></div>
+        <div><h3>这项数据怎么算</h3><p>异常结束或超过预算的局数 ÷ 已记录局数。</p><p class="meta">1,440 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>faults</code>　·　%</p></div>
+      </div></details><details class="check fail" id="goal-challenge_learn" data-status="fail"
+        data-dimension="挑战曲线" data-audience="入门组" data-hard="0">
+      <summary>
+        <span class="question"><small><b>P1</b>挑战曲线 · 入门组</small>入门玩家至少能赢两成吗？</span>
+        <span class="result"><small>入门组的单局失败率</small><strong>87.5%</strong><small>95% 区间　82.78% 至 92.23%</small></span>
+        <span class="target"><span>目标 </span>最多 80%<svg class="range" viewBox="0 0 200 20" aria-hidden="true"><path d="M5 10H195" stroke="#c1d2cf" stroke-width="1.5"/><rect x="5.00" y="2" width="25.15" height="16" rx="2" fill="#bde8d6"/><path d="M61.88 6v8m0 -4H169.85m0 -4v8" stroke="#213f40" stroke-width="1.6" fill="none"/><circle cx="115.83" cy="10" r="4" stroke="#fff" stroke-width="1.3"/></svg></span>
+        <span class="decision"><span class="badge">偏离目标</span></span>
+      </summary>
+      <div class="detail">
+        <div><h3>判断依据</h3><p>估计值和整个区间都高于目标上限。</p><p><b>局限</b>区分难度、人群和观察期后再比较。</p><p><b>其他解释</b>整体失败率也受人群组成和解锁进度影响。</p><p><b>下一步</b>只把前两个果子的生成位置移离边界。</p><p><b>如何复测</b>检查入门组失败率，同时看高手组是否仍有挑战。</p></div>
+        <div><h3>这项数据怎么算</h3><p>失败局数 ÷ 自然结束且有胜负的局数。先按人平均。</p><p class="meta">360 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 315 / 360。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>challenge_learn</code>　·　%</p></div>
+      </div></details><details class="check watch" id="goal-challenge_expert" data-status="watch"
+        data-dimension="挑战曲线" data-audience="高手组" data-hard="0">
+      <summary>
+        <span class="question"><small><b>P2</b>挑战曲线 · 高手组</small>高手仍有失误的可能吗？</span>
+        <span class="result"><small>高手组的单局失败率</small><strong>9.44%</strong><small>95% 区间　3.89% 至 15%</small></span>
+        <span class="target"><span>目标 </span>10 至 45%<svg class="range" viewBox="0 0 200 20" aria-hidden="true"><path d="M5 10H195" stroke="#c1d2cf" stroke-width="1.5"/><rect x="41.26" y="2" width="126.91" height="16" rx="2" fill="#bde8d6"/><path d="M19.10 6v8m0 -4H59.39m0 -4v8" stroke="#213f40" stroke-width="1.6" fill="none"/><circle cx="39.25" cy="10" r="4" stroke="#fff" stroke-width="1.3"/></svg></span>
+        <span class="decision"><span class="badge">待核实</span></span>
+      </summary>
+      <div class="detail">
+        <div><h3>判断依据</h3><p>区间与目标边界相交。现有样本还不能确认达标或偏离。</p><p><b>局限</b>区分难度、人群和观察期后再比较。</p><p><b>其他解释</b>整体失败率也受人群组成和解锁进度影响。</p><p><b>下一步</b>先用独立开局复核区间。若偏差仍在，先按能力和关卡定位失败最集中的位置，只改变该处的一个难点。</p><p><b>如何复测</b>固定开局复测对应人群，并检查高手组是否失去挑战。</p></div>
+        <div><h3>这项数据怎么算</h3><p>失败局数 ÷ 自然结束且有胜负的局数。先按人平均。</p><p class="meta">360 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 34 / 360。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>challenge_expert</code>　·　%</p></div>
+      </div></details><details class="check watch" id="goal-planning" data-status="watch"
+        data-dimension="策略深度" data-audience="全体模拟玩家" data-hard="0">
+      <summary>
+        <span class="question"><small><b>P2</b>策略深度 · 全体模拟玩家</small>提前想一步，胜率能提高至少 5 个百分点吗？</span>
+        <span class="result"><small>前瞻带来的胜率差</small><strong>+6.25 个百分点</strong><small>95% 区间　-2.43 至 +13.89 个百分点</small></span>
+        <span class="target"><span>目标 </span>至少 5 个百分点<svg class="range" viewBox="0 0 200 20" aria-hidden="true"><path d="M5 10H195" stroke="#c1d2cf" stroke-width="1.5"/><rect x="93.76" y="2" width="101.24" height="16" rx="2" fill="#bde8d6"/><path d="M30.15 6v8m0 -4H169.85m0 -4v8" stroke="#213f40" stroke-width="1.6" fill="none"/><circle cx="104.46" cy="10" r="4" stroke="#fff" stroke-width="1.3"/></svg></span>
+        <span class="decision"><span class="badge">待核实</span></span>
+      </summary>
+      <div class="detail">
+        <div><h3>判断依据</h3><p>区间与目标边界相交。现有样本还不能确认达标或偏离。</p><p><b>局限</b>只测该模型在给定观察和推演预算下的表现。</p><p><b>其他解释</b>候选预算不足、胜率接近上下限都会压低前瞻收益。</p><p><b>下一步</b>先用独立开局复核区间。若偏差仍在，仅改变前瞻预算，在没有用过的地图上保留同一观察范围。</p><p><b>如何复测</b>比较所有配对的胜率差和反向胜局，同时看思考是否只让对局变长。</p></div>
+        <div><h3>这项数据怎么算</h3><p>同人、同开局、同记忆和观察预算。开启额外前瞻与关闭前瞻的通关率之差，包含所有可比配对。试验组独赢 33 对，对照组独赢 15 对，另有 240 对结果相同。其中 288 对的试验组实际推演过候选操作。</p><p class="meta">288 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>planning</code>　·　pp</p></div>
+      </div></details><details class="check watch" id="goal-agency_strict" data-status="watch"
+        data-dimension="决策质量" data-audience="全体模拟玩家" data-hard="0">
+      <summary>
+        <span class="question"><small><b>P2</b>决策质量 · 全体模拟玩家</small>转弯前有值得比较的走法吗？</span>
+        <span class="result"><small>多种近似选择占比（严格条件）</small><strong>34.93%</strong><small>95% 区间　32.67% 至 37.29%</small></span>
+        <span class="target"><span>目标 </span>至少 35%<svg class="range" viewBox="0 0 200 20" aria-hidden="true"><path d="M5 10H195" stroke="#c1d2cf" stroke-width="1.5"/><rect x="100.61" y="2" width="94.39" height="16" rx="2" fill="#bde8d6"/><path d="M30.15 6v8m0 -4H169.85m0 -4v8" stroke="#213f40" stroke-width="1.6" fill="none"/><circle cx="98.35" cy="10" r="4" stroke="#fff" stroke-width="1.3"/></svg></span>
+        <span class="decision"><span class="badge">待核实</span></span>
+      </summary>
+      <div class="detail">
+        <div><h3>判断依据</h3><p>区间与目标边界相交。现有样本还不能确认达标或偏离。</p><p><b>局限</b>用于核对结果是否依赖定义。两个比例的差值不能解释为偶然操作比例。</p><p><b>其他解释</b>即时收益相近的选择可能在几步后走向同一个结局。</p><p><b>下一步</b>先用独立开局复核区间。若偏差仍在，从同一局面分别走两条备选路线，固定后续策略预算。</p><p><b>如何复测</b>检查下一阶段的资源、胜负和可选动作能否分开。</p></div>
+        <div><h3>这项数据怎么算</h3><p>参考收益容差从 1.6 减半至 0.8。合并等效选项后，先按局、再按人平均。</p><p class="meta">31,563 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 11,130 / 31,563。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>agency_strict</code>　·　%</p></div>
+      </div></details><details class="check watch" id="goal-payoff_strict" data-status="watch"
+        data-dimension="节奏与爽点" data-audience="全体模拟玩家" data-hard="0">
+      <summary>
+        <span class="question"><small><b>P2</b>节奏与爽点 · 全体模拟玩家</small>有多少局能在相邻两步各吃到一颗果子？</span>
+        <span class="result"><small>至少吃到两颗果子（严格条件）</small><strong>10.61%</strong><small>95% 区间　5.49% 至 15.69%</small></span>
+        <span class="target"><span>目标 </span>至少 10%<svg class="range" viewBox="0 0 200 20" aria-hidden="true"><path d="M5 10H195" stroke="#c1d2cf" stroke-width="1.5"/><rect x="91.93" y="2" width="103.07" height="16" rx="2" fill="#bde8d6"/><path d="M30.15 6v8m0 -4H169.85m0 -4v8" stroke="#213f40" stroke-width="1.6" fill="none"/><circle cx="100.24" cy="10" r="4" stroke="#fff" stroke-width="1.3"/></svg></span>
+        <span class="decision"><span class="badge">待核实</span></span>
+      </summary>
+      <div class="detail">
+        <div><h3>判断依据</h3><p>区间与目标边界相交。现有样本还不能确认达标或偏离。</p><p><b>局限</b>用于核对结果是否依赖定义。两个比例的差值不能解释为偶然操作比例。</p><p><b>其他解释</b>连续触发可能只是目标靠得近或局面自动结算。</p><p><b>下一步</b>先用独立开局复核区间。若偏差仍在，保持奖励总量，只改变连续兑现的时间窗口。</p><p><b>如何复测</b>同时检查达成频率、失败率和主动铺垫次数。</p></div>
+        <div><h3>这项数据怎么算</h3><p>要求连续两步达标。沿用原有达标率的分母，先按人计算再平均。</p><p class="meta">1,402 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 149 / 1,402。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>payoff_strict</code>　·　%</p></div>
+      </div></details><details class="check fail" id="goal-discovery_late" data-status="fail"
+        data-dimension="内容寿命" data-audience="全体模拟玩家" data-hard="0">
+      <summary>
+        <span class="question"><small><b>P1</b>内容寿命 · 全体模拟玩家</small>到第五局仍在尝试新互动吗？</span>
+        <span class="result"><small>末段重玩的新互动占比</small><strong>16.67%</strong><small>95% 区间　11.1% 至 23.61%</small></span>
+        <span class="target"><span>目标 </span>至少 30%<svg class="range" viewBox="0 0 200 20" aria-hidden="true"><path d="M5 10H195" stroke="#c1d2cf" stroke-width="1.5"/><rect x="169.85" y="2" width="25.15" height="16" rx="2" fill="#bde8d6"/><path d="M30.15 6v8m0 -4H122.62m0 -4v8" stroke="#213f40" stroke-width="1.6" fill="none"/><circle cx="71.28" cy="10" r="4" stroke="#fff" stroke-width="1.3"/></svg></span>
+        <span class="decision"><span class="badge">偏离目标</span></span>
+      </summary>
+      <div class="detail">
+        <div><h3>判断依据</h3><p>估计值和整个区间都低于目标下限。</p><p><b>局限</b>按局统计。首局只建档，首段与末段须分开，后期退出会改变样本构成。</p><p><b>其他解释</b>可发现的组合有限。熟练玩家也可能主动重复高收益方法。</p><p><b>下一步</b>只改变后段已有机制的组合顺序，保持总内容量相同。</p><p><b>如何复测</b>同时看末段新互动、重复打法和首次尝试后是否再次主动使用。</p></div>
+        <div><h3>这项数据怎么算</h3><p>第 5 局，首次使用方法、规则或组合的局数 ÷ 有既往记录和主动操作的重玩局数。</p><p class="meta">288 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 48 / 288。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>discovery_late</code>　·　%</p></div>
+      </div></details><details class="check fail" id="goal-friction" data-status="fail"
+        data-dimension="公平风险" data-audience="全体模拟玩家" data-hard="0">
+      <summary>
+        <span class="question"><small><b>P1</b>公平风险 · 全体模拟玩家</small>会反复在相似情境下以同一方式失败吗？</span>
+        <span class="result"><small>同场景同因再败率</small><strong>62.73%</strong><small>95% 区间　57.28% 至 68.81%</small></span>
+        <span class="target"><span>目标 </span>最多 40%<svg class="range" viewBox="0 0 200 20" aria-hidden="true"><path d="M5 10H195" stroke="#c1d2cf" stroke-width="1.5"/><rect x="5.00" y="2" width="25.15" height="16" rx="2" fill="#bde8d6"/><path d="M113.95 6v8m0 -4H169.85m0 -4v8" stroke="#213f40" stroke-width="1.6" fill="none"/><circle cx="140.35" cy="10" r="4" stroke="#fff" stroke-width="1.3"/></svg></span>
+        <span class="decision"><span class="badge">偏离目标</span></span>
+      </summary>
+      <div class="detail">
+        <div><h3>判断依据</h3><p>估计值和整个区间都高于目标上限。</p><p><b>局限</b>重复失败可能来自同一错误，也可能来自反复遇到同一关。</p><p><b>其他解释</b>重复失败可能来自反复遇到同一场景。</p><p><b>下一步</b>挑一个重复败因，在失败之前试另一种当时可见的操作。</p><p><b>如何复测</b>检查不同开局下能否改写结果。个别翻盘不能证明所有失败都能避免。</p></div>
+        <div><h3>这项数据怎么算</h3><p>同一场景、同一败因再次出现的失败数 ÷ 首次可归因失败以后的可归因失败数。先按人平均。</p><p class="meta">447 条观测　·　163 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 284 / 447。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>friction</code>　·　%</p></div>
+      </div></details><details class="check watch" id="goal-mastery" data-status="watch"
+        data-dimension="成长质量" data-audience="全体模拟玩家" data-hard="0">
+      <summary>
+        <span class="question"><small><b>P2</b>成长质量 · 全体模拟玩家</small>保留之前的经验，能在新开局中多赢吗？</span>
+        <span class="result"><small>记忆带来的胜率差</small><strong>+1.74 个百分点</strong><small>95% 区间　-0.69 至 +4.86 个百分点</small></span>
+        <span class="target"><span>目标 </span>至少 2 个百分点<svg class="range" viewBox="0 0 200 20" aria-hidden="true"><path d="M5 10H195" stroke="#c1d2cf" stroke-width="1.5"/><rect x="97.90" y="2" width="97.10" height="16" rx="2" fill="#bde8d6"/><path d="M30.15 6v8m0 -4H169.85m0 -4v8" stroke="#213f40" stroke-width="1.6" fill="none"/><circle cx="91.27" cy="10" r="4" stroke="#fff" stroke-width="1.3"/></svg></span>
+        <span class="decision"><span class="badge">待核实</span></span>
+      </summary>
+      <div class="detail">
+        <div><h3>判断依据</h3><p>区间与目标边界相交。现有样本还不能确认达标或偏离。</p><p><b>局限</b>只测该模型在给定观察和推演预算下的表现。</p><p><b>其他解释</b>模型可能没有记住有用信息，或者后续地图没有给出使用机会。</p><p><b>下一步</b>先用独立开局复核区间。若偏差仍在，保留存档和策略预算，在新地图上成对保留或清空记忆。</p><p><b>如何复测</b>复核胜率差、反向样本和可迁移的决策，避免把记住地图当作学会规则。</p></div>
+        <div><h3>这项数据怎么算</h3><p>同一模拟玩家在同一张陌生地图上，保留经验与清空记忆的通关率之差。分母包含同胜同败的配对。试验组独赢 8 对，对照组独赢 3 对，另有 277 对结果相同。</p><p class="meta">288 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>mastery</code>　·　pp</p></div>
+      </div></details>
+<p id="empty" hidden>没有符合筛选条件的目标。请调整条件或重置筛选。</p></div>
+<details id="other"><summary>其余观测 · 19 项</summary>
+        <p>这些指标有观测值，但尚未设置目标，不计入达成度或覆盖率。设置新目标时请使用对应的指标编号和单位。</p><details class="observation"><summary>
+            <span>多种近似选择占比<small>agency</small></span>
+            <strong>77.61%</strong><small>95% 区间　76.41% 至 78.76%</small></summary>
+            <div><p>参考收益由适配器定义，未必代表长期价值。</p><p>合并相同后果后，次优和最优参考值相差不超过 1.6 的决策数 ÷ 可评分决策数。先按局，再按人平均。</p><p class="meta">31,563 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 24,493 / 31,563。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>agency</code>　·　%</p></div></details><details class="observation"><summary>
+            <span>单局失败率<small>challenge</small></span>
+            <strong>46.53%</strong><small>95% 区间　41.87% 至 51.32%</small></summary>
+            <div><p>区分难度、人群和观察期后再比较。</p><p>失败局数 ÷ 自然结束且有胜负的局数。先按人平均。</p><p class="meta">1,440 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 670 / 1,440。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>challenge</code>　·　%</p></div></details><details class="observation"><summary>
+            <span>多个按钮只有一种结果的比例<small>cosmetic</small></span>
+            <strong>0.21%</strong><small>95% 区间　0.13% 至 0.31%</small></summary>
+            <div><p>只覆盖适配器列出的候选。没有提交任何输入的卡死另见运行异常。</p><p>有多个候选且结果标注完整的步骤中，所有候选结果相同的比例。</p><p class="meta">31,563 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 67 / 31,563。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>cosmetic</code>　·　%</p></div></details><details class="observation"><summary>
+            <span>出现新互动的重玩占比<small>discovery</small></span>
+            <strong>36.89%</strong><small>95% 区间　32.9% 至 41.23%</small></summary>
+            <div><p>只统计用出过的互动，受遭遇机会影响。</p><p>首次用出新方法、新规则或新组合的重玩局数 ÷ 有主动操作及既往记录的重玩局数。先按人平均。</p><p class="meta">1,152 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 425 / 1,152。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>discovery</code>　·　%</p></div></details><details class="observation"><summary>
+            <span>新互动占比的变化<small>discovery_change</small></span>
+            <strong>-39.58 个百分点</strong><small>95% 区间　-47.92 至 -31.60 个百分点</small></summary>
+            <div><p>规则有限时新发现自然减少，需结合已有规则的新用法判断。</p><p>第 5 局减去第 2 局。只计两个窗口都重玩过的身份，逐人相减后平均。</p><p class="meta">288 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>discovery_change</code>　·　pp</p></div></details><details class="observation"><summary>
+            <span>首段重玩的新互动占比<small>discovery_early</small></span>
+            <strong>56.25%</strong><small>95% 区间　50.69% 至 63.89%</small></summary>
+            <div><p>按局统计。首局只建档，首段与末段须分开，后期退出会改变样本构成。</p><p>第 2 局，首次使用方法、规则或组合的局数 ÷ 有既往记录和主动操作的重玩局数。</p><p class="meta">288 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 162 / 288。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>discovery_early</code>　·　%</p></div></details><details class="observation"><summary>
+            <span>已见动作组合占比<small>familiar</small></span>
+            <strong>71.11%</strong><small>95% 区间　68.17% 至 74.07%</small></summary>
+            <div><p>组合按动作、风险和结算特征归类。重复可能来自熟练，也可能来自选择受限。</p><p>同一阶段相邻两手的组合在过去局里出现过的次数 ÷ 已积累组合记录后的相邻两手总数。</p><p class="meta">20,861 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 14,834 / 20,861。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>familiar</code>　·　%</p></div></details><details class="observation"><summary>
+            <span>末段已见动作组合占比<small>familiar_late</small></span>
+            <strong>81.6%</strong><small>95% 区间　79.23% 至 83.61%</small></summary>
+            <div><p>组合按动作、风险和结算特征归类。重复可能来自熟练，也可能来自选择受限。</p><p>第 5 局，同一阶段相邻两手的组合在过去局里出现过的次数 ÷ 已积累组合记录后的相邻两手总数。</p><p class="meta">5,211 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 4,252 / 5,211。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>familiar_late</code>　·　%</p></div></details><details class="observation"><summary>
+            <span>固定初始存档的记忆收益<small>fixed</small></span>
+            <strong>+1.74 个百分点</strong><small>95% 区间　-0.69 至 +4.86 个百分点</small></summary>
+            <div><p>同为首局进度。与自然进度的地图或胜利条件不同时，不能相减当作强化收益。</p><p>新图 · 固定首局存档，记忆减清空。按身份与能力偏好组等权。独赢 8 对，反向 3 对，结果相同 277 对。</p><p class="meta">288 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>fixed</code>　·　pp</p></div></details><details class="observation"><summary>
+            <span>被迫等待占比<small>forced</small></span>
+            <strong>0%</strong><small>区间未估计</small></summary>
+            <div><p>依赖适配器如何标记强制等待，无法直接推断无牌可用。</p><p>被标记为强制等待的次数 ÷ 能区分主动和强制的操作次数。</p><p class="meta">31,563 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 0 / 31,563。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>forced</code>　·　%</p></div></details><details class="observation"><summary>
+            <span>贪心相对随机的胜率差<small>greedy</small></span>
+            <strong>0 个百分点</strong><small>区间未估计</small></summary>
+            <div><p>随机基线很弱。差值不能直接解释为规划深度。</p><p>即刻贪心减均匀随机。按身份与能力偏好组等权。独赢 0 对，反向 0 对，结果相同 288 对。</p><p class="meta">288 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>greedy</code>　·　pp</p></div></details><details class="observation"><summary>
+            <span>整局没有近似备选的对局占比<small>no_choice</small></span>
+            <strong>0%</strong><small>区间未估计</small></summary>
+            <div><p>单步收益较低的路线仍可能有长期价值。</p><p>每个可评分时点都只有一个结果接近最佳参考收益的局数 ÷ 有可评分决策的局数。</p><p class="meta">1,440 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 0 / 1,440。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>no_choice</code>　·　%</p></div></details><details class="observation"><summary>
+            <span>完全缺少可评分决策的对局占比<small>no_decision</small></span>
+            <strong>0%</strong><small>区间未估计</small></summary>
+            <div><p>检查适配器是否记录了不同后果和参考值。不能据此断言没有合法操作。</p><p>有操作但没有任何可评分时点的局数 ÷ 有操作的有效局数。</p><p class="meta">1,440 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 0 / 1,440。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>no_decision</code>　·　%</p></div></details><details class="observation"><summary>
+            <span>没有常规行动可选的比例<small>no_play</small></span>
+            <strong>0%</strong><small>区间未估计</small></summary>
+            <div><p>只覆盖适配器列出的候选。没有提交任何输入的卡死另见运行异常。</p><p>可操作步骤中，合法列表只剩工具或跳过等选项的比例。</p><p class="meta">31,563 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 0 / 31,563。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>no_play</code>　·　%</p></div></details><details class="observation"><summary>
+            <span>只有一种结果的比例<small>one_effect</small></span>
+            <strong>0.21%</strong><small>95% 区间　0.13% 至 0.31%</small></summary>
+            <div><p>只覆盖适配器列出的候选。没有提交任何输入的卡死另见运行异常。</p><p>所有候选都标注了结果的步骤中，合并等效动作后只剩一种的比例。</p><p class="meta">31,563 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 67 / 31,563。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>one_effect</code>　·　%</p></div></details><details class="observation"><summary>
+            <span>至少吃到两颗果子<small>payoff</small></span>
+            <strong>81.86%</strong><small>95% 区间　76.46% 至 86.34%</small></summary>
+            <div><p>频率无法区分主动铺垫和碰巧触发。</p><p>至少吃到两颗果子的局数 ÷ 至少有两个可判定阶段的局数。允许中间隔多步。先按人计算，再取平均。</p><p class="meta">1,402 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 1,157 / 1,402。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>payoff</code>　·　%</p></div></details><details class="observation"><summary>
+            <span>前瞻收益差距<small>planning_gap</small></span>
+            <strong>-8.33 个百分点</strong><small>95% 区间　-22.22 至 +5.56 个百分点</small></summary>
+            <div><p>两组的进度、记忆和观察能力可能不同。差距无法单独归因于游戏界面。至少一组改变胜负的配对少于 10 对。</p><p>高手组的前瞻胜率差减去普通组的前瞻胜率差。按相同地图编号、偏好、轮次配对，保留同胜和同败。</p><p class="meta">72 条观测　·　144 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>planning_gap</code>　·　pp</p></div></details><details class="observation"><summary>
+            <span>搜索相对贪心的胜率差<small>search</small></span>
+            <strong>+100.00 个百分点</strong><small>区间未估计</small></summary>
+            <div><p>搜索和贪心可能同时改变观察与选择方式。单独看前瞻请用同观察量对照。</p><p>大预算搜索减即刻贪心。按身份与能力偏好组等权。独赢 288 对，反向 0 对，结果相同 0 对。</p><p class="meta">288 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>search</code>　·　pp</p></div></details><details class="observation"><summary>
+            <span>阶段平均回合数<small>turns</small></span>
+            <strong>5.35 回合</strong><small>95% 区间　5.13 至 5.58 回合</small></summary>
+            <div><p>只统计已到达且结算的阶段。实时游戏中回合可以是操作窗口。</p><p>已分胜负的阶段内去重玩家回合编号，再按阶段平均。胜负均计。</p><p class="meta">5,899 条观测　·　288 名模拟玩家　·　12 个种子块</p>
+        <p>回合分布　P10 2，中位数 5，P90 9。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>turns</code>　·　回合</p></div></details></details></section>
+<section id="cohorts"><h2>模拟玩家分组</h2><p class="intro">每人各归入一组能力和一种偏好，两张表来自同一批人。近似选择和连续达成采用常规口径，严格口径另列。前瞻和记忆列表示配对胜率差，单位为百分点。带 * 的结果只作描述，— 表示未测到。组间差异不代表真人喜好。 点开一行查看算法、样本和区间。</p><div class="cohort-labels" aria-hidden="true"><b>按能力</b><span>失败率</span><span>前瞻收益</span><span>记忆收益</span><span>近似选择</span><span>连续或多目标达成</span><span>新互动</span><span>同因再败</span></div><details class="cohort"><summary><b>入门 <em>72 人</em></b><span><small>失败率</small>87.5%</span><span><small>前瞻收益</small>+1.39 *</span><span><small>记忆收益</small>+1.39 *</span><span><small>近似选择</small>80.25%</span><span><small>连续或多目标达成</small>57.34%</span><span><small>新互动</small>43.75%</span><span><small>同因再败</small>65.05%</span></summary><div class="cohort-facts"><div><h3>入门组的单局失败率　87.5%</h3><p>95% 区间　82.78% 至 92.23%</p><p>失败局数 ÷ 自然结束且有胜负的局数。先按人平均。</p><p class="meta">360 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 315 / 360。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>challenge_learn</code>　·　%</p><p class="meta">区分难度、人群和观察期后再比较。</p></div><div><h3>入门组的前瞻带来的胜率差　+1.39 个百分点</h3><p>仅作描述</p><p>同人、同开局、同记忆和观察预算。开启额外前瞻与关闭前瞻的通关率之差，包含所有可比配对。试验组独赢 4 对，对照组独赢 3 对，另有 65 对结果相同。其中 72 对的试验组实际推演过候选操作。</p><p class="meta">72 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>planning_learn</code>　·　pp</p><p class="meta">72 对中只有 7 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>入门组的记忆带来的胜率差　+1.39 个百分点</h3><p>仅作描述</p><p>同一模拟玩家在同一张陌生地图上，保留经验与清空记忆的通关率之差。分母包含同胜同败的配对。试验组独赢 2 对，对照组独赢 1 对，另有 69 对结果相同。</p><p class="meta">72 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>mastery_learn</code>　·　pp</p><p class="meta">72 对中只有 3 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>入门组的多种近似选择占比　80.25%</h3><p>95% 区间　78.28% 至 81.9%</p><p>合并相同后果后，次优和最优参考值相差不超过 1.6 的决策数 ÷ 可评分决策数。先按局，再按人平均。</p><p class="meta">6,165 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 4,942 / 6,165。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>agency_learn</code>　·　%</p><p class="meta">参考收益由适配器定义，未必代表长期价值。</p></div><div><h3>入门组的至少吃到两颗果子　57.34%</h3><p>95% 区间　48.84% 至 65.86%</p><p>至少吃到两颗果子的局数 ÷ 至少有两个可判定阶段的局数。允许中间隔多步。先按人计算，再取平均。</p><p class="meta">330 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 190 / 330。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>payoff_learn</code>　·　%</p><p class="meta">频率无法区分主动铺垫和碰巧触发。</p></div><div><h3>入门组的出现新互动的重玩占比　43.75%</h3><p>95% 区间　36.81% 至 50.35%</p><p>首次用出新方法、新规则或新组合的重玩局数 ÷ 有主动操作及既往记录的重玩局数。先按人平均。</p><p class="meta">288 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 126 / 288。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>discovery_learn</code>　·　%</p><p class="meta">只统计用出过的互动，受遭遇机会影响。</p></div><div><h3>入门组的同场景同因再败率　65.05%</h3><p>95% 区间　59.03% 至 71.18%</p><p>同一场景、同一败因再次出现的失败数 ÷ 首次可归因失败以后的可归因失败数。先按人平均。</p><p class="meta">243 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 164 / 243。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>friction_learn</code>　·　%</p><p class="meta">重复失败可能来自同一错误，也可能来自反复遇到同一关。</p></div></div></details><details class="cohort"><summary><b>普通 <em>72 人</em></b><span><small>失败率</small>68.06%</span><span><small>前瞻收益</small>+13.89</span><span><small>记忆收益</small>+2.78 *</span><span><small>近似选择</small>79.66%</span><span><small>连续或多目标达成</small>78.73%</span><span><small>新互动</small>38.89%</span><span><small>同因再败</small>58.08%</span></summary><div class="cohort-facts"><div><h3>普通组的单局失败率　68.06%</h3><p>95% 区间　61.39% 至 74.72%</p><p>失败局数 ÷ 自然结束且有胜负的局数。先按人平均。</p><p class="meta">360 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 245 / 360。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>challenge_usual</code>　·　%</p><p class="meta">区分难度、人群和观察期后再比较。</p></div><div><h3>普通组的前瞻带来的胜率差　+13.89 个百分点</h3><p>95% 区间　+1.39 至 +26.39 个百分点</p><p>同人、同开局、同记忆和观察预算。开启额外前瞻与关闭前瞻的通关率之差，包含所有可比配对。试验组独赢 14 对，对照组独赢 4 对，另有 54 对结果相同。其中 72 对的试验组实际推演过候选操作。</p><p class="meta">72 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>planning_usual</code>　·　pp</p><p class="meta">只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>普通组的记忆带来的胜率差　+2.78 个百分点</h3><p>仅作描述</p><p>同一模拟玩家在同一张陌生地图上，保留经验与清空记忆的通关率之差。分母包含同胜同败的配对。试验组独赢 4 对，对照组独赢 2 对，另有 66 对结果相同。</p><p class="meta">72 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>mastery_usual</code>　·　pp</p><p class="meta">72 对中只有 6 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>普通组的多种近似选择占比　79.66%</h3><p>95% 区间　78.3% 至 81.12%</p><p>合并相同后果后，次优和最优参考值相差不超过 1.6 的决策数 ÷ 可评分决策数。先按局，再按人平均。</p><p class="meta">7,752 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 6,183 / 7,752。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>agency_usual</code>　·　%</p><p class="meta">参考收益由适配器定义，未必代表长期价值。</p></div><div><h3>普通组的至少吃到两颗果子　78.73%</h3><p>95% 区间　71.67% 至 85%</p><p>至少吃到两颗果子的局数 ÷ 至少有两个可判定阶段的局数。允许中间隔多步。先按人计算，再取平均。</p><p class="meta">352 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 278 / 352。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>payoff_usual</code>　·　%</p><p class="meta">频率无法区分主动铺垫和碰巧触发。</p></div><div><h3>普通组的出现新互动的重玩占比　38.89%</h3><p>95% 区间　32.99% 至 46.18%</p><p>首次用出新方法、新规则或新组合的重玩局数 ÷ 有主动操作及既往记录的重玩局数。先按人平均。</p><p class="meta">288 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 112 / 288。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>discovery_usual</code>　·　%</p><p class="meta">只统计用出过的互动，受遭遇机会影响。</p></div><div><h3>普通组的同场景同因再败率　58.08%</h3><p>95% 区间　51.76% 至 64.48%</p><p>同一场景、同一败因再次出现的失败数 ÷ 首次可归因失败以后的可归因失败数。先按人平均。</p><p class="meta">173 条观测　·　67 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 100 / 173。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>friction_usual</code>　·　%</p><p class="meta">重复失败可能来自同一错误，也可能来自反复遇到同一关。</p></div></div></details><details class="cohort"><summary><b>熟练 <em>72 人</em></b><span><small>失败率</small>21.11%</span><span><small>前瞻收益</small>+4.17</span><span><small>记忆收益</small>+2.78 *</span><span><small>近似选择</small>75.75%</span><span><small>连续或多目标达成</small>93.89%</span><span><small>新互动</small>37.15%</span><span><small>同因再败</small>65.79%</span></summary><div class="cohort-facts"><div><h3>熟练组的单局失败率　21.11%</h3><p>95% 区间　13.06% 至 30.28%</p><p>失败局数 ÷ 自然结束且有胜负的局数。先按人平均。</p><p class="meta">360 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 76 / 360。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>challenge_tactic</code>　·　%</p><p class="meta">区分难度、人群和观察期后再比较。</p></div><div><h3>熟练组的前瞻带来的胜率差　+4.17 个百分点</h3><p>95% 区间　-16.67 至 +25.03 个百分点</p><p>同人、同开局、同记忆和观察预算。开启额外前瞻与关闭前瞻的通关率之差，包含所有可比配对。试验组独赢 10 对，对照组独赢 7 对，另有 55 对结果相同。其中 72 对的试验组实际推演过候选操作。</p><p class="meta">72 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>planning_tactic</code>　·　pp</p><p class="meta">只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>熟练组的记忆带来的胜率差　+2.78 个百分点</h3><p>仅作描述</p><p>同一模拟玩家在同一张陌生地图上，保留经验与清空记忆的通关率之差。分母包含同胜同败的配对。试验组独赢 2 对，对照组独赢 0 对，另有 70 对结果相同。</p><p class="meta">72 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>mastery_tactic</code>　·　pp</p><p class="meta">72 对中只有 2 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>熟练组的多种近似选择占比　75.75%</h3><p>95% 区间　74.49% 至 77.03%</p><p>合并相同后果后，次优和最优参考值相差不超过 1.6 的决策数 ÷ 可评分决策数。先按局，再按人平均。</p><p class="meta">8,894 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 6,768 / 8,894。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>agency_tactic</code>　·　%</p><p class="meta">参考收益由适配器定义，未必代表长期价值。</p></div><div><h3>熟练组的至少吃到两颗果子　93.89%</h3><p>95% 区间　86.39% 至 99.17%</p><p>至少吃到两颗果子的局数 ÷ 至少有两个可判定阶段的局数。允许中间隔多步。先按人计算，再取平均。</p><p class="meta">360 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 338 / 360。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>payoff_tactic</code>　·　%</p><p class="meta">频率无法区分主动铺垫和碰巧触发。</p></div><div><h3>熟练组的出现新互动的重玩占比　37.15%</h3><p>95% 区间　28.47% 至 43.76%</p><p>首次用出新方法、新规则或新组合的重玩局数 ÷ 有主动操作及既往记录的重玩局数。先按人平均。</p><p class="meta">288 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 107 / 288。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>discovery_tactic</code>　·　%</p><p class="meta">只统计用出过的互动，受遭遇机会影响。</p></div><div><h3>熟练组的同场景同因再败率　65.79%</h3><p>95% 区间　40% 至 88.89%</p><p>同一场景、同一败因再次出现的失败数 ÷ 首次可归因失败以后的可归因失败数。先按人平均。</p><p class="meta">26 条观测　·　19 名模拟玩家　·　6 个种子块</p>
+        <p>合并计数 16 / 26。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>friction_tactic</code>　·　%</p><p class="meta">重复失败可能来自同一错误，也可能来自反复遇到同一关。</p></div></div></details><details class="cohort"><summary><b>高手 <em>72 人</em></b><span><small>失败率</small>9.44%</span><span><small>前瞻收益</small>+5.56 *</span><span><small>记忆收益</small>0 *</span><span><small>近似选择</small>74.77%</span><span><small>连续或多目标达成</small>97.5%</span><span><small>新互动</small>27.78%</span><span><small>同因再败</small>80% *</span></summary><div class="cohort-facts"><div><h3>高手组的单局失败率　9.44%</h3><p>95% 区间　3.89% 至 15%</p><p>失败局数 ÷ 自然结束且有胜负的局数。先按人平均。</p><p class="meta">360 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 34 / 360。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>challenge_expert</code>　·　%</p><p class="meta">区分难度、人群和观察期后再比较。</p></div><div><h3>高手组的前瞻带来的胜率差　+5.56 个百分点</h3><p>仅作描述</p><p>同人、同开局、同记忆和观察预算。开启额外前瞻与关闭前瞻的通关率之差，包含所有可比配对。试验组独赢 5 对，对照组独赢 1 对，另有 66 对结果相同。其中 72 对的试验组实际推演过候选操作。</p><p class="meta">72 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>planning_expert</code>　·　pp</p><p class="meta">72 对中只有 6 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>高手组的记忆带来的胜率差　0 个百分点</h3><p>仅作描述</p><p>同一模拟玩家在同一张陌生地图上，保留经验与清空记忆的通关率之差。分母包含同胜同败的配对。试验组独赢 0 对，对照组独赢 0 对，另有 72 对结果相同。</p><p class="meta">72 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>mastery_expert</code>　·　pp</p><p class="meta">72 对中只有 0 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>高手组的多种近似选择占比　74.77%</h3><p>95% 区间　73.42% 至 76.01%</p><p>合并相同后果后，次优和最优参考值相差不超过 1.6 的决策数 ÷ 可评分决策数。先按局，再按人平均。</p><p class="meta">8,752 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 6,600 / 8,752。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>agency_expert</code>　·　%</p><p class="meta">参考收益由适配器定义，未必代表长期价值。</p></div><div><h3>高手组的至少吃到两颗果子　97.5%</h3><p>95% 区间　93.89% 至 100%</p><p>至少吃到两颗果子的局数 ÷ 至少有两个可判定阶段的局数。允许中间隔多步。先按人计算，再取平均。</p><p class="meta">360 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 351 / 360。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>payoff_expert</code>　·　%</p><p class="meta">频率无法区分主动铺垫和碰巧触发。</p></div><div><h3>高手组的出现新互动的重玩占比　27.78%</h3><p>95% 区间　21.53% 至 34.72%</p><p>首次用出新方法、新规则或新组合的重玩局数 ÷ 有主动操作及既往记录的重玩局数。先按人平均。</p><p class="meta">288 条观测　·　72 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 80 / 288。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>discovery_expert</code>　·　%</p><p class="meta">只统计用出过的互动，受遭遇机会影响。</p></div><div><h3>高手组的同场景同因再败率　80%</h3><p>仅作描述</p><p>同一场景、同一败因再次出现的失败数 ÷ 首次可归因失败以后的可归因失败数。先按人平均。</p><p class="meta">5 条观测　·　5 名模拟玩家　·　3 个种子块</p>
+        <p>合并计数 4 / 5。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>friction_expert</code>　·　%</p><p class="meta">重复失败可能来自同一错误，也可能来自反复遇到同一关。</p></div></div></details><div class="cohort-labels" aria-hidden="true"><b>按偏好</b><span>失败率</span><span>前瞻收益</span><span>记忆收益</span><span>近似选择</span><span>连续或多目标达成</span><span>新互动</span><span>同因再败</span></div><details class="cohort"><summary><b>策略解谜 <em>48 人</em></b><span><small>失败率</small>38.75%</span><span><small>前瞻收益</small>+14.58 *</span><span><small>记忆收益</small>+2.08 *</span><span><small>近似选择</small>76.57%</span><span><small>连续或多目标达成</small>85.76%</span><span><small>新互动</small>36.46%</span><span><small>同因再败</small>63.19%</span></summary><div class="cohort-facts"><div><h3>策略解谜组的单局失败率　38.75%</h3><p>95% 区间　31.25% 至 45.83%</p><p>失败局数 ÷ 自然结束且有胜负的局数。先按人平均。</p><p class="meta">240 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 93 / 240。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>challenge_taste_strategy</code>　·　%</p><p class="meta">区分难度、人群和观察期后再比较。</p></div><div><h3>策略解谜组的前瞻带来的胜率差　+14.58 个百分点</h3><p>仅作描述</p><p>同人、同开局、同记忆和观察预算。开启额外前瞻与关闭前瞻的通关率之差，包含所有可比配对。试验组独赢 8 对，对照组独赢 1 对，另有 39 对结果相同。其中 48 对的试验组实际推演过候选操作。</p><p class="meta">48 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>planning_taste_strategy</code>　·　pp</p><p class="meta">48 对中只有 9 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>策略解谜组的记忆带来的胜率差　+2.08 个百分点</h3><p>仅作描述</p><p>同一模拟玩家在同一张陌生地图上，保留经验与清空记忆的通关率之差。分母包含同胜同败的配对。试验组独赢 2 对，对照组独赢 1 对，另有 45 对结果相同。</p><p class="meta">48 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>mastery_taste_strategy</code>　·　pp</p><p class="meta">48 对中只有 3 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>策略解谜组的多种近似选择占比　76.57%</h3><p>95% 区间　75.2% 至 78.09%</p><p>合并相同后果后，次优和最优参考值相差不超过 1.6 的决策数 ÷ 可评分决策数。先按局，再按人平均。</p><p class="meta">5,164 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 3,952 / 5,164。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>agency_taste_strategy</code>　·　%</p><p class="meta">参考收益由适配器定义，未必代表长期价值。</p></div><div><h3>策略解谜组的至少吃到两颗果子　85.76%</h3><p>95% 区间　77.43% 至 92.36%</p><p>至少吃到两颗果子的局数 ÷ 至少有两个可判定阶段的局数。允许中间隔多步。先按人计算，再取平均。</p><p class="meta">235 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 202 / 235。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>payoff_taste_strategy</code>　·　%</p><p class="meta">频率无法区分主动铺垫和碰巧触发。</p></div><div><h3>策略解谜组的出现新互动的重玩占比　36.46%</h3><p>95% 区间　29.17% 至 43.75%</p><p>首次用出新方法、新规则或新组合的重玩局数 ÷ 有主动操作及既往记录的重玩局数。先按人平均。</p><p class="meta">192 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 70 / 192。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>discovery_taste_strategy</code>　·　%</p><p class="meta">只统计用出过的互动，受遭遇机会影响。</p></div><div><h3>策略解谜组的同场景同因再败率　63.19%</h3><p>95% 区间　50% 至 75.38%</p><p>同一场景、同一败因再次出现的失败数 ÷ 首次可归因失败以后的可归因失败数。先按人平均。</p><p class="meta">57 条观测　·　24 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 37 / 57。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>friction_taste_strategy</code>　·　%</p><p class="meta">重复失败可能来自同一错误，也可能来自反复遇到同一关。</p></div></div></details><details class="cohort"><summary><b>肉鸽构筑 <em>48 人</em></b><span><small>失败率</small>50.42%</span><span><small>前瞻收益</small>+4.17 *</span><span><small>记忆收益</small>+2.08 *</span><span><small>近似选择</small>77.8%</span><span><small>连续或多目标达成</small>79.9%</span><span><small>新互动</small>33.85%</span><span><small>同因再败</small>65.8%</span></summary><div class="cohort-facts"><div><h3>肉鸽构筑组的单局失败率　50.42%</h3><p>95% 区间　46.25% 至 55%</p><p>失败局数 ÷ 自然结束且有胜负的局数。先按人平均。</p><p class="meta">240 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 121 / 240。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>challenge_taste_draft</code>　·　%</p><p class="meta">区分难度、人群和观察期后再比较。</p></div><div><h3>肉鸽构筑组的前瞻带来的胜率差　+4.17 个百分点</h3><p>仅作描述</p><p>同人、同开局、同记忆和观察预算。开启额外前瞻与关闭前瞻的通关率之差，包含所有可比配对。试验组独赢 5 对，对照组独赢 3 对，另有 40 对结果相同。其中 48 对的试验组实际推演过候选操作。</p><p class="meta">48 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>planning_taste_draft</code>　·　pp</p><p class="meta">48 对中只有 8 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>肉鸽构筑组的记忆带来的胜率差　+2.08 个百分点</h3><p>仅作描述</p><p>同一模拟玩家在同一张陌生地图上，保留经验与清空记忆的通关率之差。分母包含同胜同败的配对。试验组独赢 1 对，对照组独赢 0 对，另有 47 对结果相同。</p><p class="meta">48 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>mastery_taste_draft</code>　·　pp</p><p class="meta">48 对中只有 1 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>肉鸽构筑组的多种近似选择占比　77.8%</h3><p>95% 区间　76.31% 至 79.08%</p><p>合并相同后果后，次优和最优参考值相差不超过 1.6 的决策数 ÷ 可评分决策数。先按局，再按人平均。</p><p class="meta">5,273 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 4,090 / 5,273。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>agency_taste_draft</code>　·　%</p><p class="meta">参考收益由适配器定义，未必代表长期价值。</p></div><div><h3>肉鸽构筑组的至少吃到两颗果子　79.9%</h3><p>95% 区间　75.21% 至 84.38%</p><p>至少吃到两颗果子的局数 ÷ 至少有两个可判定阶段的局数。允许中间隔多步。先按人计算，再取平均。</p><p class="meta">234 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 188 / 234。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>payoff_taste_draft</code>　·　%</p><p class="meta">频率无法区分主动铺垫和碰巧触发。</p></div><div><h3>肉鸽构筑组的出现新互动的重玩占比　33.85%</h3><p>95% 区间　29.69% 至 38.02%</p><p>首次用出新方法、新规则或新组合的重玩局数 ÷ 有主动操作及既往记录的重玩局数。先按人平均。</p><p class="meta">192 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 65 / 192。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>discovery_taste_draft</code>　·　%</p><p class="meta">只统计用出过的互动，受遭遇机会影响。</p></div><div><h3>肉鸽构筑组的同场景同因再败率　65.8%</h3><p>95% 区间　53.57% 至 77.89%</p><p>同一场景、同一败因再次出现的失败数 ÷ 首次可归因失败以后的可归因失败数。先按人平均。</p><p class="meta">82 条观测　·　29 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 54 / 82。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>friction_taste_draft</code>　·　%</p><p class="meta">重复失败可能来自同一错误，也可能来自反复遇到同一关。</p></div></div></details><details class="cohort"><summary><b>动作街机 <em>48 人</em></b><span><small>失败率</small>49.58%</span><span><small>前瞻收益</small>+8.33</span><span><small>记忆收益</small>-2.08 *</span><span><small>近似选择</small>78.84%</span><span><small>连续或多目标达成</small>81.63%</span><span><small>新互动</small>39.06%</span><span><small>同因再败</small>60.34%</span></summary><div class="cohort-facts"><div><h3>动作街机组的单局失败率　49.58%</h3><p>95% 区间　44.17% 至 55%</p><p>失败局数 ÷ 自然结束且有胜负的局数。先按人平均。</p><p class="meta">240 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 119 / 240。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>challenge_taste_arcade</code>　·　%</p><p class="meta">区分难度、人群和观察期后再比较。</p></div><div><h3>动作街机组的前瞻带来的胜率差　+8.33 个百分点</h3><p>95% 区间　-4.17 至 +18.75 个百分点</p><p>同人、同开局、同记忆和观察预算。开启额外前瞻与关闭前瞻的通关率之差，包含所有可比配对。试验组独赢 7 对，对照组独赢 3 对，另有 38 对结果相同。其中 48 对的试验组实际推演过候选操作。</p><p class="meta">48 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>planning_taste_arcade</code>　·　pp</p><p class="meta">只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>动作街机组的记忆带来的胜率差　-2.08 个百分点</h3><p>仅作描述</p><p>同一模拟玩家在同一张陌生地图上，保留经验与清空记忆的通关率之差。分母包含同胜同败的配对。试验组独赢 0 对，对照组独赢 1 对，另有 47 对结果相同。</p><p class="meta">48 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>mastery_taste_arcade</code>　·　pp</p><p class="meta">48 对中只有 1 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>动作街机组的多种近似选择占比　78.84%</h3><p>95% 区间　77.91% 至 79.78%</p><p>合并相同后果后，次优和最优参考值相差不超过 1.6 的决策数 ÷ 可评分决策数。先按局，再按人平均。</p><p class="meta">5,367 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 4,222 / 5,367。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>agency_taste_arcade</code>　·　%</p><p class="meta">参考收益由适配器定义，未必代表长期价值。</p></div><div><h3>动作街机组的至少吃到两颗果子　81.63%</h3><p>95% 区间　76.32% 至 86.15%</p><p>至少吃到两颗果子的局数 ÷ 至少有两个可判定阶段的局数。允许中间隔多步。先按人计算，再取平均。</p><p class="meta">234 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 193 / 234。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>payoff_taste_arcade</code>　·　%</p><p class="meta">频率无法区分主动铺垫和碰巧触发。</p></div><div><h3>动作街机组的出现新互动的重玩占比　39.06%</h3><p>95% 区间　33.33% 至 44.79%</p><p>首次用出新方法、新规则或新组合的重玩局数 ÷ 有主动操作及既往记录的重玩局数。先按人平均。</p><p class="meta">192 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 75 / 192。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>discovery_taste_arcade</code>　·　%</p><p class="meta">只统计用出过的互动，受遭遇机会影响。</p></div><div><h3>动作街机组的同场景同因再败率　60.34%</h3><p>95% 区间　51.39% 至 69.54%</p><p>同一场景、同一败因再次出现的失败数 ÷ 首次可归因失败以后的可归因失败数。先按人平均。</p><p class="meta">84 条观测　·　29 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 51 / 84。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>friction_taste_arcade</code>　·　%</p><p class="meta">重复失败可能来自同一错误，也可能来自反复遇到同一关。</p></div></div></details><details class="cohort"><summary><b>休闲消除 <em>48 人</em></b><span><small>失败率</small>46.67%</span><span><small>前瞻收益</small>+4.17 *</span><span><small>记忆收益</small>+8.33 *</span><span><small>近似选择</small>77.73%</span><span><small>连续或多目标达成</small>79.72%</span><span><small>新互动</small>32.81%</span><span><small>同因再败</small>65.71%</span></summary><div class="cohort-facts"><div><h3>休闲消除组的单局失败率　46.67%</h3><p>95% 区间　42.08% 至 52.08%</p><p>失败局数 ÷ 自然结束且有胜负的局数。先按人平均。</p><p class="meta">240 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 112 / 240。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>challenge_taste_casual</code>　·　%</p><p class="meta">区分难度、人群和观察期后再比较。</p></div><div><h3>休闲消除组的前瞻带来的胜率差　+4.17 个百分点</h3><p>仅作描述</p><p>同人、同开局、同记忆和观察预算。开启额外前瞻与关闭前瞻的通关率之差，包含所有可比配对。试验组独赢 4 对，对照组独赢 2 对，另有 42 对结果相同。其中 48 对的试验组实际推演过候选操作。</p><p class="meta">48 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>planning_taste_casual</code>　·　pp</p><p class="meta">48 对中只有 6 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>休闲消除组的记忆带来的胜率差　+8.33 个百分点</h3><p>仅作描述</p><p>同一模拟玩家在同一张陌生地图上，保留经验与清空记忆的通关率之差。分母包含同胜同败的配对。试验组独赢 4 对，对照组独赢 0 对，另有 44 对结果相同。</p><p class="meta">48 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>mastery_taste_casual</code>　·　pp</p><p class="meta">48 对中只有 4 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>休闲消除组的多种近似选择占比　77.73%</h3><p>95% 区间　76.35% 至 78.94%</p><p>合并相同后果后，次优和最优参考值相差不超过 1.6 的决策数 ÷ 可评分决策数。先按局，再按人平均。</p><p class="meta">5,377 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 4,194 / 5,377。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>agency_taste_casual</code>　·　%</p><p class="meta">参考收益由适配器定义，未必代表长期价值。</p></div><div><h3>休闲消除组的至少吃到两颗果子　79.72%</h3><p>95% 区间　73.89% 至 85.73%</p><p>至少吃到两颗果子的局数 ÷ 至少有两个可判定阶段的局数。允许中间隔多步。先按人计算，再取平均。</p><p class="meta">232 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 188 / 232。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>payoff_taste_casual</code>　·　%</p><p class="meta">频率无法区分主动铺垫和碰巧触发。</p></div><div><h3>休闲消除组的出现新互动的重玩占比　32.81%</h3><p>95% 区间　23.96% 至 43.23%</p><p>首次用出新方法、新规则或新组合的重玩局数 ÷ 有主动操作及既往记录的重玩局数。先按人平均。</p><p class="meta">192 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 63 / 192。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>discovery_taste_casual</code>　·　%</p><p class="meta">只统计用出过的互动，受遭遇机会影响。</p></div><div><h3>休闲消除组的同场景同因再败率　65.71%</h3><p>95% 区间　54.46% 至 78%</p><p>同一场景、同一败因再次出现的失败数 ÷ 首次可归因失败以后的可归因失败数。先按人平均。</p><p class="meta">77 条观测　·　26 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 52 / 77。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>friction_taste_casual</code>　·　%</p><p class="meta">重复失败可能来自同一错误，也可能来自反复遇到同一关。</p></div></div></details><details class="cohort"><summary><b>叙事探索 <em>48 人</em></b><span><small>失败率</small>53.75%</span><span><small>前瞻收益</small>+2.08 *</span><span><small>记忆收益</small>-2.08 *</span><span><small>近似选择</small>78.08%</span><span><small>连续或多目标达成</small>78.75%</span><span><small>新互动</small>40.1%</span><span><small>同因再败</small>62.07%</span></summary><div class="cohort-facts"><div><h3>叙事探索组的单局失败率　53.75%</h3><p>95% 区间　48.74% 至 58.75%</p><p>失败局数 ÷ 自然结束且有胜负的局数。先按人平均。</p><p class="meta">240 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 129 / 240。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>challenge_taste_adventure</code>　·　%</p><p class="meta">区分难度、人群和观察期后再比较。</p></div><div><h3>叙事探索组的前瞻带来的胜率差　+2.08 个百分点</h3><p>仅作描述</p><p>同人、同开局、同记忆和观察预算。开启额外前瞻与关闭前瞻的通关率之差，包含所有可比配对。试验组独赢 4 对，对照组独赢 3 对，另有 41 对结果相同。其中 48 对的试验组实际推演过候选操作。</p><p class="meta">48 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>planning_taste_adventure</code>　·　pp</p><p class="meta">48 对中只有 7 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>叙事探索组的记忆带来的胜率差　-2.08 个百分点</h3><p>仅作描述</p><p>同一模拟玩家在同一张陌生地图上，保留经验与清空记忆的通关率之差。分母包含同胜同败的配对。试验组独赢 0 对，对照组独赢 1 对，另有 47 对结果相同。</p><p class="meta">48 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>mastery_taste_adventure</code>　·　pp</p><p class="meta">48 对中只有 1 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>叙事探索组的多种近似选择占比　78.08%</h3><p>95% 区间　76.65% 至 79.37%</p><p>合并相同后果后，次优和最优参考值相差不超过 1.6 的决策数 ÷ 可评分决策数。先按局，再按人平均。</p><p class="meta">5,259 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 4,097 / 5,259。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>agency_taste_adventure</code>　·　%</p><p class="meta">参考收益由适配器定义，未必代表长期价值。</p></div><div><h3>叙事探索组的至少吃到两颗果子　78.75%</h3><p>95% 区间　73.33% 至 83.96%</p><p>至少吃到两颗果子的局数 ÷ 至少有两个可判定阶段的局数。允许中间隔多步。先按人计算，再取平均。</p><p class="meta">231 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 184 / 231。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>payoff_taste_adventure</code>　·　%</p><p class="meta">频率无法区分主动铺垫和碰巧触发。</p></div><div><h3>叙事探索组的出现新互动的重玩占比　40.1%</h3><p>95% 区间　33.85% 至 47.4%</p><p>首次用出新方法、新规则或新组合的重玩局数 ÷ 有主动操作及既往记录的重玩局数。先按人平均。</p><p class="meta">192 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 77 / 192。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>discovery_taste_adventure</code>　·　%</p><p class="meta">只统计用出过的互动，受遭遇机会影响。</p></div><div><h3>叙事探索组的同场景同因再败率　62.07%</h3><p>95% 区间　53.7% 至 70.4%</p><p>同一场景、同一败因再次出现的失败数 ÷ 首次可归因失败以后的可归因失败数。先按人平均。</p><p class="meta">88 条观测　·　29 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 54 / 88。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>friction_taste_adventure</code>　·　%</p><p class="meta">重复失败可能来自同一错误，也可能来自反复遇到同一关。</p></div></div></details><details class="cohort"><summary><b>经营收集 <em>48 人</em></b><span><small>失败率</small>40%</span><span><small>前瞻收益</small>+4.17 *</span><span><small>记忆收益</small>+2.08 *</span><span><small>近似选择</small>76.62%</span><span><small>连续或多目标达成</small>85.42%</span><span><small>新互动</small>39.06%</span><span><small>同因再败</small>59.29%</span></summary><div class="cohort-facts"><div><h3>经营收集组的单局失败率　40%</h3><p>95% 区间　33.33% 至 47.08%</p><p>失败局数 ÷ 自然结束且有胜负的局数。先按人平均。</p><p class="meta">240 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 96 / 240。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>challenge_taste_economy</code>　·　%</p><p class="meta">区分难度、人群和观察期后再比较。</p></div><div><h3>经营收集组的前瞻带来的胜率差　+4.17 个百分点</h3><p>仅作描述</p><p>同人、同开局、同记忆和观察预算。开启额外前瞻与关闭前瞻的通关率之差，包含所有可比配对。试验组独赢 5 对，对照组独赢 3 对，另有 40 对结果相同。其中 48 对的试验组实际推演过候选操作。</p><p class="meta">48 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>planning_taste_economy</code>　·　pp</p><p class="meta">48 对中只有 8 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>经营收集组的记忆带来的胜率差　+2.08 个百分点</h3><p>仅作描述</p><p>同一模拟玩家在同一张陌生地图上，保留经验与清空记忆的通关率之差。分母包含同胜同败的配对。试验组独赢 1 对，对照组独赢 0 对，另有 47 对结果相同。</p><p class="meta">48 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <div class="links"></div>
+        <p class="meta">指标编号　<code>mastery_taste_economy</code>　·　pp</p><p class="meta">48 对中只有 1 对胜负不同，少于 10 对。只测该模型在给定观察和推演预算下的表现。</p></div><div><h3>经营收集组的多种近似选择占比　76.62%</h3><p>95% 区间　75.28% 至 78.05%</p><p>合并相同后果后，次优和最优参考值相差不超过 1.6 的决策数 ÷ 可评分决策数。先按局，再按人平均。</p><p class="meta">5,123 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 3,938 / 5,123。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>agency_taste_economy</code>　·　%</p><p class="meta">参考收益由适配器定义，未必代表长期价值。</p></div><div><h3>经营收集组的至少吃到两颗果子　85.42%</h3><p>95% 区间　77.92% 至 91.56%</p><p>至少吃到两颗果子的局数 ÷ 至少有两个可判定阶段的局数。允许中间隔多步。先按人计算，再取平均。</p><p class="meta">236 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 202 / 236。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>payoff_taste_economy</code>　·　%</p><p class="meta">频率无法区分主动铺垫和碰巧触发。</p></div><div><h3>经营收集组的出现新互动的重玩占比　39.06%</h3><p>95% 区间　33.85% 至 44.27%</p><p>首次用出新方法、新规则或新组合的重玩局数 ÷ 有主动操作及既往记录的重玩局数。先按人平均。</p><p class="meta">192 条观测　·　48 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 75 / 192。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>discovery_taste_economy</code>　·　%</p><p class="meta">只统计用出过的互动，受遭遇机会影响。</p></div><div><h3>经营收集组的同场景同因再败率　59.29%</h3><p>95% 区间　45.65% 至 71.43%</p><p>同一场景、同一败因再次出现的失败数 ÷ 首次可归因失败以后的可归因失败数。先按人平均。</p><p class="meta">59 条观测　·　26 名模拟玩家　·　12 个种子块</p>
+        <p>合并计数 36 / 59。按人或按局平均时，结果可能与这个比值不同。</p><div class="links"></div>
+        <p class="meta">指标编号　<code>friction_taste_economy</code>　·　%</p><p class="meta">重复失败可能来自同一错误，也可能来自反复遇到同一关。</p></div></div></details></section>
+
+<section id="data"><h2>证据范围与数据</h2>
+<div class="info"><p>胜率差用百分点表示，例如从 40% 升到 45% 就是增加 5 个百分点。95% 区间反映模拟中的抽样波动。判断采用舍入前的原始数值。</p><h3>还缺哪些证据</h3><ul><li>公开示例只含模拟汇总。下载仓库并复现实验，即可查看逐步回放与原始观测。</li></ul>
+<ul><li>每位模拟玩家按计划玩五局。结论只描述这批玩家，真人是否愿意继续玩需要另外测试。</li></ul>
+<div class="links"></div><small>design-health-1　·　游戏版本 a453cded73bab23adcb58b061438b3078329e7a9770b2ec63775cfeb53e1bb84</small></div></section>
+<footer>Godot Playtest Lab<a href="#top">返回顶部 ↑</a></footer></main>
+<script>(() => {
+  'use strict';
+  const filters = document.querySelector('.filters');
+  const rows = Array.from(document.querySelectorAll('.check'));
+  const buttons = filters.querySelectorAll('[data-filter]');
+  const fields = filters.querySelectorAll('select,input');
+  let status = '';
+
+  function apply() {
+    let visible = 0;
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button.dataset.filter === status));
+    }
+    for (const row of rows) {
+      let keep = !status || status === row.dataset.status;
+      for (const field of fields) {
+        const value = field.type === 'checkbox' && !field.checked ? '' : field.value;
+        if (value && row.dataset[field.name] !== value) keep = false;
+      }
+      row.hidden = !keep;
+      if (keep) visible++;
+    }
+    document.getElementById('empty').hidden = visible !== 0;
+    filters.querySelector('output').textContent = '显示 ' + visible + ' / ' + rows.length + ' 项';
+  }
+
+  function reset() {
+    status = '';
+    for (const field of fields) {
+      if (field.type === 'checkbox') field.checked = false;
+      else field.value = '';
+    }
+    apply();
+  }
+
+  function reveal() {
+    const goal = document.getElementById(location.hash.slice(1));
+    if (!goal || !goal.classList.contains('check')) return;
+    if (goal.hidden) reset();
+    goal.open = true;
+    goal.querySelector('summary').focus({preventScroll:true});
+    goal.scrollIntoView({block:'start'});
+  }
+
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      status = button.dataset.filter;
+      apply();
+    });
+  }
+  for (const field of fields) field.addEventListener('change', apply);
+  document.getElementById('reset').addEventListener('click', reset);
+  window.addEventListener('hashchange', reveal);
+  for (const link of document.querySelectorAll('.picks a')) {
+    link.addEventListener('click', () => {
+      if (link.hash === location.hash) reveal();
+    });
+  }
+  let prior;
+  window.addEventListener('beforeprint', () => {
+    if (prior) return;
+    prior = rows.map(row => row.open);
+    for (const row of rows) row.open = true;
+  });
+  window.addEventListener('afterprint', () => {
+    rows.forEach((row, i) => { if (prior) row.open = prior[i]; });
+    prior = undefined;
+  });
+  for (const button of document.querySelectorAll('#offers [data-sort]')) {
+    button.addEventListener('click', () => {
+      const column = Number(button.dataset.sort);
+      const header = button.closest('th');
+      const tbody = button.closest('table').tBodies[0];
+      const ascending = header.getAttribute('aria-sort') === 'descending';
+      for (const th of header.parentNode.cells) th.removeAttribute('aria-sort');
+      header.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
+      const sorted = Array.from(tbody.rows).sort((a,b) => {
+        const x = a.cells[column].textContent, y = b.cells[column].textContent;
+        const diff = column ? parseFloat(x.replace(/,/g,'')) - parseFloat(y.replace(/,/g,''))
+                            : x.localeCompare(y, 'zh-Hans');
+        return ascending ? diff : -diff;
+      });
+      tbody.append(...sorted);
+    });
+  }
+  filters.hidden = false;
+  apply();
+  reveal();
+})();
+</script></body></html>

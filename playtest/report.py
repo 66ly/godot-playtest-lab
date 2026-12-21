@@ -4,7 +4,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-from . import ROOT, compart
+from . import ROOT, compart, health
 from .analysis import controls, controls_person, summarize
 from .capture import capture, extension, measurement_hash
 from .common import atomic, clean_id, dump, exp_path, load, writer
@@ -227,7 +227,7 @@ def install_assets(path, m):
     return display_extension(m, folder)
 
 
-def build(path, player=None, refresh=False, evidence=None):
+def build(path, player=None, refresh=False, evidence=None, health_request=None):
     path = Path(path).resolve()
     with writer(path):
         m = load(path / "manifest.json")
@@ -282,11 +282,13 @@ def build(path, player=None, refresh=False, evidence=None):
             if extra and hasattr(extra, "supplements"):
                 z["supplements"] = extra.supplements(path, z)
             scores = publish(path, m, z, rows, extra, refresh, evidence)
+            review = health.publish(path, m, z, rows, scores, health_request, refresh)
+            intro, notes = health.sections(review)
             index = index_data(path, m, z, rows, extra)
             content = extra.show(z, index["labels"]) if extra and hasattr(extra, "show") else ""
-            page = render(z, m, status, reg, index, options, content, inline_section(scores))
+            page = render(z, m, status, reg, index, options, content, intro + inline_section(scores))
             title, rest = md(z, m, options, extra).split("\n", 1)
-            markdown = title + "\n\n" + md_section(scores) + rest
+            markdown = title + "\n\n" + notes + md_section(scores) + rest
             write_csv(out / "players.csv", slim(roster))
             write_csv(out / "episodes.csv", slim(rows))
             write_csv(out / "cohorts.csv", z["curves"]["cells"])
@@ -320,6 +322,7 @@ def build(path, player=None, refresh=False, evidence=None):
             episodes=len(rows),
             html=str(answer),
             experience=str(folder / "experience.html"),
+            health=str(folder / "health.html"),
             summary=str(folder / "SUMMARY.md"),
             aggregate_refreshed=not narrow,
             analysis=str(out / "overview.json"),

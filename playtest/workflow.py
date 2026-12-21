@@ -76,8 +76,9 @@ def drive(path, m, workers, godot, resuming):
                 if not data["ok"]:
                     raise ValueError("invalid completion")
                 from .experience import needs_build
+                from .health import needs_build as needs_health
 
-                if needs_build(path):
+                if needs_build(path) or needs_health(path):
                     from .report import build
 
                     build(path)

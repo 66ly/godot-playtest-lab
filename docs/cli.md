@@ -26,6 +26,14 @@ python3 lab.py brief --experiment relay-smoke --json
 
 实验 ID 对应一个确定的设计。改变游戏、策略、配置或对照计划时要换 ID。相同设计中断可续跑，已完整保存的局会复用。`--out` 可指向游戏目录外的新路径。使用自定义位置后，后续命令传 `--experiment "/path/to/experiment"`。自定义输出目录需自行管理 Git 忽略规则。
 
+## 设计健康诊断
+
+- `play --targets FILE` 和 `run --targets FILE` 在试玩之前登记目标。
+- `health --experiment ID` 从现有报告提取判断，缺少或过期时重建。`--verify` 只核对。`--full` 返回全部读数，`--catalog` 查看指标编号和单位。
+- `health --experiment ID --targets FILE` 重新判定，`--defaults` 恢复原目标。两者都不再启动游戏。
+- `health-check` 跑已知结果的合成样例。详见[诊断手册](health.md)。
+- `intervention --out DIR` 运行已登记的机制实验。登记、复核与挂接见[实验流程](health-experiment.md)。
+
 ## 同类基准和真人体验预测
 
 `reference` 从完成深度核对的实验导出匿名内容汇总。`validate` 可以用 `--peers` 比较同类游戏，用 `--feedback` 和 `--stimuli` 单独检验问卷预测，或用 `--clear` 清除验证结果。输入与样本要求见[操作说明](validation-guide.md)。

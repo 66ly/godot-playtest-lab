@@ -1,6 +1,6 @@
 ---
 name: godot-playtest-lab
-description: 通过本地脚本和真实 Godot 项目做玩家体验建模、重复试玩、配对对照和中文诊断。用户说“帮我试玩某个文件夹的游戏”“用数学模型系统给我试玩报告”、询问体验维度得分、重玩趋势、玩家偏好和改动建议，追问模拟玩家在第几局卡住、想核对学习和策略深度、或需要比较两个本地 Godot 版本时使用。Use for offline Godot playtesting, longitudinal simulation, local A/B comparisons and evidence-based review of a specific run or decision.
+description: 通过本地脚本和真实 Godot 项目做玩家体验建模、重复试玩、配对对照和中文诊断。用户说“帮我试玩某个文件夹的游戏”“用数学模型系统给我试玩报告”、询问游戏设计健康度、机制价值、目标达成、体验维度得分、重玩趋势、玩家偏好和改动建议，追问模拟玩家在第几局卡住、想核对学习和策略深度、或需要比较两个本地 Godot 版本时使用。Use for offline Godot playtesting, longitudinal simulation, local A/B comparisons and evidence-based review of a specific run or decision.
 ---
 
 # 用原游戏完成可重放的试玩
@@ -45,9 +45,17 @@ python3 "$LAB/lab.py" replay --experiment "$EXP" --run "$RUN" --decision "$D" --
 - 若对照与解释冲突，保留两边。优先从真实失败或重复局面选取玩家合理可见的一种替代。运行 `branch --experiment "$EXP" --run "$RUN" --decision "$D" --alternative "$ALT" --repeat 6 --project @frozen`，再重建报告。分支更换后续策略随机流，不能排除同一环境种子造成的偶然性。找不到时写“当前预算内未找到”。一键深度检查会对可定位的优先项尝试少量分支。先看已有结果，额外批量复核可用 `python3 "$LAB/tools/followups.py" --experiment "$EXP"`。
 - 版本对比只在底层规则版本或一个配置因素变化、身份和种子同源时用 `compare --a "$A" --b "$B"`。不要切换用户工作区。需要后续真人校准时读 `$LAB/docs/feedback.md`。可使用 `survey` 制作按顺序配平的本地填写页，`collect` 整理自愿提供的回答，或使用 `$LAB/templates/human_feedback.csv` 导入。默认问卷只供演示。保留平局与无偏好，真人和合成数据隔离。校准时按人和内容交叉检查分组，不从模拟值编造反馈。
 
+## 检查设计目标
+
+- 有明确目标时，先读 `$LAB/docs/health.md`。把用户的条件写成 `design-targets-1` 清单，运行 `play --targets 文件`。没有给定范围时使用示例目标，标明这些是待验证的假设。不要让用户先替你填完清单才开始。
+- 有现成实验时用 `health --experiment "$EXP" --catalog` 核对适用指标和单位。若要调整目标，另存目标文件后用 `health --experiment "$EXP" --targets 文件`，明确注明回顾性分析。`--defaults` 恢复原目标。用 `health --experiment "$EXP" --verify` 核对输出，需要时再用 `audit --deep` 检查原始记录。
+- 先看 `brief.health` 中的 `overall.blocked`、`priorities`、`gaps` 和 `cohorts`。关键发现给出实测、目标、分母、区间、影响人群、其他解释和下一个单因素试验。能力与偏好是同一批人的两种分组。链接 `report/health.html`、`report/HEALTH.md` 和 `analysis/health.csv`。需要详细指标时用 `health --full --json`。
+- 明确区分已达标、偏离目标、待核实与证据不足。覆盖率与达成度都以全部目标为分母。不可解释为真人评分、游戏好玩程度或成功上市的概率。不能以其他达标项抵消硬性限制。
+- 需要验证机制时读 `$LAB/docs/health-experiment.md`。只在有真实开关和匹配开局的前提下登记 `intervention`，先定义主要目标和不能恶化的指标，执行后用 `--verify` 从双方原始记录核验，再用 `health --experiment 其中一侧的目录 --intervention 对照目录` 挂接。研究经验累积时用 `--planning`。隔离经验差异时用 `--fresh-planning`，另在空白记忆和首局进度下测试。保留反向案例和同胜同败。无法切换时明确证据缺口。
+
 ## 给用户报告
 
-交付试玩结果时，先读 `brief.experience`。如果 `available` 为假，执行 `python3 "$LAB/lab.py" report --experiment "$EXP" --all`，用旧日志补齐报告，再运行 `audit` 和 `brief`。新实验由 `play` 自动生成。外部路径以 `experience.files` 为准。完整报告请给出以下内容。
+交付试玩结果时，一起核对 `brief.health` 和 `brief.experience`。如果 `available` 为假，执行 `python3 "$LAB/lab.py" report --experiment "$EXP" --all`，用旧日志补齐报告，再运行 `audit` 和 `brief`。新实验由 `play` 自动生成。外部路径以 `experience.files` 为准。完整报告请给出以下内容。
 
 - 链接到 `report/experience.html`、首页的「主要发现与建议」和 `report/SUMMARY.md`。按“体验问题、实际观测、结果、如何解读”四列回答成长感、爽感、自主感、策略深度、发现感、挑战感、挫败风险和重玩意愿。读 `behavior` 的 `name`、`display`、`diagnosis`、`reason` 和 `caution`。`pp` 是全部配对的胜率差，单位为百分点。禁止把比例改写成百分制体验评分，弃用的 `scores.*.score` 留空。结合 `sensitivity` 解释更严格条件下的差异。
 - 同类基准看 `benchmark.metrics`，给出实际可比的游戏数、分位及局限。样本不够时保留原因。真人体验预测只对 `predictions.questions` 中 `status=validated` 的题目报告均值、验证人数和内容数、误差及两个基准。其他题目保持未校准。`context` 是外部研究参照，不得作为本作问卷。固定次数、模型继续选择、真人意愿与留存分开。

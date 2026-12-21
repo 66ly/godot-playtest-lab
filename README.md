@@ -6,6 +6,8 @@ Godot Playtest Lab 是给独立游戏开发者用的本地试玩工具。给你�
 
 比如，新手总在第一关输。该把提示提前一点，还是多给两秒？报告会按玩家分组列出失败率、常见败因，以及多想一步能多赢几局。你可以点开回放，看看当时有哪些选择，换一次操作试试，再决定下一版先改哪里。改完后，用同一批玩家和相同的关卡种子[比较两个版本](docs/cli.md#版本对照)。
 
+你也可以先写下设计目标，比如“新手至少赢两成，高手还会遇到挑战”。每次试玩都会生成[设计健康诊断](docs/health.md)，把明确偏离、值得复测和缺少证据的地方分开列出来。
+
 ## 谁来玩，玩多少局
 
 模拟玩家有**入门、普通、熟练、高手**四档。每档各有六种玩法偏好，共 24 组。
@@ -71,6 +73,18 @@ Godot Playtest Lab 是给独立游戏开发者用的本地试玩工具。给你�
 
 [查看第 29 步和 12,000 局的分组数据](demo/snake.md) · [另一个案例，提前提示能帮到新手吗](demo/README.md) · [下载 Signal Relay 双语离线回放](https://github.com/66ly/godot-playtest-lab/raw/refs/heads/main/demo/index.html)
 
+### 下一版先改哪里
+
+我们又用 12 组新地图测了 1,440 局。这次先定了 9 个目标。入门组只赢了 45 / 360 局，高手组却赢了 326 / 360 局。可以先试着只改前两颗果子的生成位置，看看能不能帮新手起步，同时保住后面的难度。
+
+| 想验证的设计 | 实测 | 95% 模拟区间 | 结论 |
+|---|---:|---:|---|
+| 入门组失败率不超过 80% | 87.50% | 82.78% 至 92.23% | 偏离目标 |
+| 前瞻能让胜率提高至少 5 个百分点 | +6.25 个百分点 | −2.43 至 +13.89 | 还得复测 |
+| 第五局至少有 30% 的人用出过新互动 | 16.67% | 11.10% 至 23.61% | 偏离目标 |
+
+[读完整的九项诊断](demo/health.md) · [下载可筛选的离线报告](https://github.com/66ly/godot-playtest-lab/raw/refs/heads/main/demo/health.html) · [查看示例目标](templates/snake-health.json)
+
 ## 安装
 
 需要 Python 3.9+、[Godot 4 标准版](https://godotengine.org/download/) 和支持 Python `resource`、`fcntl` 模块的 POSIX 系统。已在 macOS 和 Godot 4.7.1 上验证。模拟在本机运行，无需额外的 Python 包或 API 密钥。
@@ -96,6 +110,20 @@ python3 lab.py play --project fixtures/snake --preset pilot --workers 3 \
 打开 `experiments/snake-pilot/report/index.html`。点「体验」看主要发现和建议，点「分组、个人记录和算法」查看各组差异。同目录的 `SUMMARY.md` 是文字摘要。要找上图那一局，在 `players/usual-strategy-002.html` 里选第 5 局。[重放这一步](demo/snake.md#重放第-29-步)
 
 重复运行请换一个 `--id`，保留原报告。想亲自玩，用 Godot 打开 `fixtures/snake/project.godot`，方向键走一格，空格重开。
+
+### 检查自己的设计目标
+
+打开 `report/health.html` 可以筛选问题、比较四档能力和六种偏好、展开每项的依据与复测建议。下面这组命令复现上面的第二次实验。
+
+```sh
+python3 lab.py play --project fixtures/snake --preset design \
+  --config templates/snake-health-run.json --targets templates/snake-health.json \
+  --controls core --deep --id snake-design --workers 3
+python3 lab.py health --experiment snake-design --verify
+python3 lab.py health-check
+```
+
+用 `health --experiment ID --catalog` 查指标。`health --experiment ID --targets review.json` 可以用旧记录检查新目标。报告会标明这是事后分析。想验证一项改动能否同时改善通关率和节奏，可以[登记一次单项机制对照](docs/health-experiment.md)。
 
 ### 接入自己的游戏
 

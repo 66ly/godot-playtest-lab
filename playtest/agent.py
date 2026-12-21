@@ -62,6 +62,7 @@ def plug(m):
 
 def brief(path):
     from .experience import briefing
+    from .health import briefing as health_brief
 
     path = exp_path(path)
     m = load(path / "manifest.json")
@@ -132,6 +133,7 @@ def brief(path):
     return dict(
         ok=True,
         experience=experience,
+        health=health_brief(path, z),
         additional_studies=extras(path, m),
         adapter_details=custom,
         experiment=z["id"],
@@ -181,7 +183,9 @@ def play(a):
     if not checked["ok"]:
         return checked
     base = snapshot(a.project, a.godot, a.adapter)
-    settings = load(a.config) if a.config else {}
+    from .health.cli import settings as health_settings
+
+    settings = health_settings(load(a.config) if a.config else {}, a, meta)
     if a.question:
         settings["query"] = a.question
     path, m = manifest(

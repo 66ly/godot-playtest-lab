@@ -1,0 +1,16 @@
+{
+  "version": "design-targets-1",
+  "name": "贪吃蛇 · 五局短挑战",
+  "description": "示范怎样把设计意图写成可检验的问题。目标值只用于这个短挑战的示例，换游戏时请另设。",
+  "checks": [
+    {"metric":"faults","unit":"%","max":0,"scope":"observed","critical":true,"name":"这一批有卡死或异常中断吗？"},
+    {"metric":"challenge_learn","unit":"%","max":80,"name":"入门玩家至少能赢两成吗？","action":"只把前两个果子的生成位置移离边界。","verify":"检查入门组失败率，同时看高手组是否仍有挑战。"},
+    {"metric":"challenge_expert","unit":"%","min":10,"max":45,"name":"高手仍有失误的可能吗？"},
+    {"metric":"planning","unit":"pp","min":5,"name":"提前想一步，胜率能提高至少 5 个百分点吗？"},
+    {"metric":"agency_strict","unit":"%","min":35,"name":"转弯前有值得比较的走法吗？"},
+    {"metric":"payoff_strict","unit":"%","min":10,"name":"有多少局能在相邻两步各吃到一颗果子？"},
+    {"metric":"discovery_late","unit":"%","min":30,"name":"到第五局仍在尝试新互动吗？"},
+    {"metric":"friction","unit":"%","max":40,"name":"会反复在相似情境下以同一方式失败吗？"},
+    {"metric":"mastery","unit":"pp","min":2,"name":"保留之前的经验，能在新开局中多赢吗？"}
+  ]
+}
