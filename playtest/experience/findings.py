@@ -9,7 +9,10 @@ def pct(x):
 
 
 def pp(x):
-    return "无样本" if x is None else f"{rounded(100 * x, 2):+.2f}".replace("-", "−")
+    if x is None:
+        return "无样本"
+    value = rounded(100 * x, 2)
+    return f"{value:+.2f}".replace("-", "−") if value else "0.00"
 
 
 def sign(ci):
@@ -22,21 +25,22 @@ def sign(ci):
 
 def definitions(rules, competitive):
     if rules["mode"] == "streak":
-        payoff = f"出现连续两个{rules['stage']}达标的局数 ÷ 至少有两个可判定结果的局数"
+        goal = rules["streak_goal"] or f"相邻两个{rules['stage']}都达标"
+        payoff = f"{goal}的局数 ÷ 至少有两个可判定阶段的局数。允许中间隔多步"
     elif rules["mode"] == "off":
         payoff = "未定义本游戏可观察的爆发事件"
     else:
         condition = "触发规则且" if rules["mode"] == "multi_rule" else ""
         payoff = f"至少一次主动操作{condition}有正向结算、影响至少两个目标的{rules['stage']}数 ÷ 可核对的{rules['stage']}数"
     return {
-        "mastery": "只看同人、同开局、相同陌生地图上两边胜负不同的配对。保留经验独赢数 ÷ 胜负不同的对数",
+        "mastery": "同一模拟玩家在同一张陌生地图上，保留经验与清空记忆的通关率之差。分母包含同胜同败的配对",
         "payoff": payoff + ("。先按人计算，再取平均" if rules["mode"] != "off" else ""),
         "agency": f"合并相同后果后，次优和最优参考值相差不超过 {competitive:g} 的决策数 ÷ 可评分决策数。先按局，再按人平均",
-        "planning": "同人、同开局、同记忆和观察预算。额外前瞻独赢数 ÷ 两边胜负不同的对数",
+        "planning": "同人、同开局、同记忆和观察预算。开启额外前瞻与关闭前瞻的通关率之差，包含所有可比配对",
         "discovery": "首次用出新方法、新规则或新组合的重玩局数 ÷ 有主动操作及既往记录的重玩局数。先按人平均",
-        "challenge": "失败局数 ÷ 自然结束且有胜负的局数。先按人平均。分数越高，失败越多",
-        "friction": "同一场景、同一败因再次出现的失败数 ÷ 首次可归因失败以后的可归因失败数。先按人平均。分数越高，同因失利越多",
-        "return": "真人重玩意愿要用独立的真人反馈校准。模型的继续选择仅作为行为记录",
+        "challenge": "失败局数 ÷ 自然结束且有胜负的局数。先按人平均",
+        "friction": "同一场景、同一败因再次出现的失败数 ÷ 首次可归因失败以后的可归因失败数。先按人平均",
+        "return": "允许停止时，模型选择继续的次数 ÷ 继续或停止的选择次数。固定局数没有这个观测值",
     }
 
 
@@ -44,19 +48,21 @@ def _contrast(k, row):
     name = "保留经验" if k == "mastery" else "多做一步推演"
     if row["n"] == 0 or (k == "planning" and not row["tested"]):
         return row["reason"]
-    net = row["net"]
-    text = f"{name}的胜率差为 {pp(net)} 个百分点。"
+    text = (
+        f"共 {row['n']:,} 对，{name}独赢 {row['numerator']:,} 对，对照独赢 {row['reverse']:,} 对，"
+        f"同胜或同败 {row['tied']:,} 对。"
+    )
     if row["reason"]:
-        return text + row["reason"]
+        return text + "改变胜负的样本少，方向未定。"
     if not sign(row["net_interval95"]):
         return text + "差异方向还不确定。"
     if len(row["rounds"]) > 1:
         positive = sum(x > 0 for x in row["rounds"])
         return text + f"共 {len(row['rounds'])} 轮，有 {positive} 轮胜率提高。"
-    return text + f"全部 {row['n']:,} 对中，有 {row['denominator']:,} 对胜负改变。"
+    return text
 
 
-def describe(group, rules, choices):
+def describe(group, rules, choices, tolerance):
     what = group["extra"]
     rows = group["scores"]
     for k, r in rows.items():
@@ -66,13 +72,20 @@ def describe(group, rules, choices):
             if choices and group["index"] == 0:
                 text = f"可自主停止时，模拟玩家在 {choices['n']:,} 次选择中继续了 {choices['yes']:,} 次（{pct(choices['rate'])}）。真人意愿未知。"
             else:
-                text = "固定重玩次数无法反映主动意愿。" if not choices else NO_SUBJECTIVE
-        elif r["score"] is None:
+                text = (
+                    "没有可核对的自主继续记录。安排好的重玩次数不能说明玩家还想玩。"
+                    if not choices
+                    else NO_SUBJECTIVE
+                )
+        elif r["raw"] is None:
             text = r["reason"]
         elif k == "payoff":
             rates = what["payoff_rates"]
             if rules["mode"] == "streak":
-                text = f"按每人平均，{pct(r['raw'])} 的局有连续两次达标。要求连中三次时为 {pct(rates[2])}。"
+                text = (
+                    f"合计 {r['numerator']:,} / {r['denominator']:,} 局，允许中间隔多步。"
+                    f"要求连续两步达标时剩 {what['adjacent_hits']:,} 局，按人平均为 {pct(what['adjacent'])}。"
+                )
             else:
                 text = (
                     "同一手有规则触发并影响多个目标。"
@@ -85,9 +98,9 @@ def describe(group, rules, choices):
                     else f"要求至少三个目标时为 {pct(rates[2])}。"
                 )
         elif k == "agency":
-            text = f"{pct(1 - r['raw'])} 的决策只有一种结果达到竞争门槛。"
-            if what["choices"] is not None:
-                text += f"平均有 {what['choices']:.2f} 个有效选择。"
+            text = f"至少两种不同结果的参考收益相差不超过 {tolerance:g}。"
+            if what["strict_agency"] is not None:
+                text += f"把容差收紧到 {tolerance / 2:g}，比例为 {pct(what['strict_agency'])}。"
         elif k == "discovery":
             windows = [v for v in what["windows"] if v["eligible"]]
             if len(windows) >= 2:
@@ -112,12 +125,12 @@ def describe(group, rules, choices):
             if rules["last_scene"]:
                 text += f"观察期中有 {what['milestone']:,} / {group['n']:,} 人至少一次赢下最终战。"
             else:
-                text += f"共 {r['numerator']:,} / {r['denominator']:,} 局失败。高分表示失败多。"
+                text += f"共 {r['numerator']:,} / {r['denominator']:,} 局失败。"
         else:
             label, n = what["hotspot"] or ("", 0)
             label = rules["cause_labels"].get(label, label)
             text = (
-                f"最常重复的败因是 {label}（{n:,} 次）。"
+                f"最常重复的败因是「{label}」（{n:,} 次）。"
                 if n
                 else "有过多次失败，尚未重复相同场景和败因。"
             )
@@ -128,7 +141,7 @@ def describe(group, rules, choices):
         r["diagnosis"] = text
 
 
-NO_SUBJECTIVE = "该组没有已校准的真人意愿数据。"
+NO_SUBJECTIVE = "自主继续次数只在全体样本中统计。"
 
 
 def window_text(w):
@@ -316,12 +329,6 @@ def findings(groups, rules, limits):
             )
         )
     return answer
-
-
-def format_score(row, key):
-    if row["score"] is None:
-        return "待校准" if key == "return" else "—"
-    return f"{row['score']:.1f}"
 
 
 def player_advice(person):

@@ -272,6 +272,14 @@ class NativeDelivery(unittest.TestCase):
             brief = result["brief"]["experience"]
             self.assertTrue(brief["available"])
             self.assertFalse(brief["human_calibration"])
+            self.assertEqual(brief["model"], "experience-2")
+            self.assertEqual(brief["benchmark"]["status"], "insufficient")
+            self.assertEqual(brief["predictions"]["status"], "unvalidated")
+            self.assertEqual(brief["behavior"]["planning"]["unit"], "pp")
+            self.assertIsNone(brief["behavior"]["return"]["value"])
+            self.assertTrue(all(row["score"] is None for row in brief["scores"].values()))
+            self.assertEqual(len(table(folder / FILES["validation"])), 4)
+            self.assertNotIn("模拟得分", table(folder / FILES["scores"])[0])
             self.assertIn("额外规划的收益", brief["gaps"])
             self.assertIn("局内成长", brief["gaps"])
             for k, v in FILES.items():
@@ -292,6 +300,9 @@ class NativeDelivery(unittest.TestCase):
             self.assertEqual(audit_report(folder, overview)["groups"], 35)
             for item in ("index.html", "SUMMARY.md", "experience.html"):
                 body = (folder / "report" / item).read_text()
+                self.assertNotIn("模拟分", body)
+                for heading in ("模拟行为", "同类游戏基准", "真人体验预测"):
+                    self.assertIn(heading, body)
                 for label in DIMS.values():
                     self.assertIn(label, body)
                 self.assertIn(brief["findings"][0]["title"], body)
@@ -348,3 +359,54 @@ class NativeDelivery(unittest.TestCase):
             self.assertNotIn(scores["project"], standalone(scores))
             export(folder, scores)
             self.assertEqual(table(folder / FILES["groups"])[0]["分组"], "'=1+1")
+
+    def test_export_rules_reject_self_and_survive_a_rebuild(self):
+        with TemporaryDirectory(prefix="bench ") as tmp:
+            folder = Path(tmp).resolve() / "run"
+            command(
+                "play",
+                "--project",
+                ROOT / "fixtures/relay",
+                "--preset",
+                "smoke",
+                "--controls",
+                "none",
+                "--deep",
+                "--workers",
+                2,
+                "--out",
+                folder,
+                "--id",
+                "peers",
+            )
+            ref = folder.parent / "one.json"
+            scope = (
+                "--experiment",
+                folder,
+                "--game",
+                "example",
+                "--genre",
+                "timing",
+                "--protocol",
+                "cue-v1",
+                "--content",
+                "main",
+            )
+            command("reference", *scope, "--out", ref)
+            content = ref.read_text()
+            self.assertNotIn(str(folder), content)
+            self.assertNotIn("player_id", content)
+            self.assertNotIn("project", content)
+            with self.assertRaises(ValueError):
+                command("reference", *scope, "--out", ref)
+            result = command("validate", *scope, "--peers", ref)
+            self.assertEqual(result["benchmark"]["excluded"]["self"], 1)
+            self.assertEqual(result["benchmark"]["eligible"], 0)
+            command("report", "--experiment", folder, "--all")
+            brief = command("brief", "--experiment", folder)
+            self.assertEqual(brief["experience"]["benchmark"], result["benchmark"])
+            self.assertTrue(command("audit", "--experiment", folder)["ok"])
+            command("validate", "--experiment", folder, "--clear")
+            self.assertEqual(
+                command("brief", "--experiment", folder)["experience"]["benchmark"]["provided"], 0
+            )

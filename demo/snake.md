@@ -140,7 +140,8 @@ python3 lab.py play --project fixtures/snake --preset full --workers 3 \
 | 在 `experiments/<id>/` 中查找 · File | 内容 · Contents |
 | --- | --- |
 | `report/SUMMARY.md` | 诊断与建议 · Findings and suggested tests |
-| `analysis/experience-scores.csv` | 各项分数及公式 · Scores, formulas and sample counts |
+| `analysis/experience-scores.csv` | 行为指标、同类分位和公式 · Behavior, peer percentiles and formulas |
+| `analysis/experience-validation.csv` | 真人问卷的验证误差和缺失原因 · Rating validation errors and missing evidence |
 | `analysis/experience-groups.csv` | 熟练度和偏好 · Skill and play style |
 | `analysis/experience-windows.csv` | 各次重玩的新互动 · New interactions by run |
 | `analysis/episodes.csv` | 每局结果与败因 · Outcomes and causes of failure |

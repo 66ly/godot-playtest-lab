@@ -42,6 +42,9 @@ def arg_parser():
         q.add_argument("--json", action="store_true", help="单行 JSON，便于脚本读取")
         return q
 
+    from .experience.validation import commands
+
+    commands(entry)
     catalog = entry("catalog", "列出本地实验，可按目录、版本和名称查找")
     catalog.add_argument("--base", help="替换默认 experiments 根目录")
     catalog.add_argument("--match", default="")
@@ -184,6 +187,10 @@ def arg_parser():
 
 def invoke(a):
     cmd = a.cmd
+    if cmd in ("reference", "validate"):
+        from .experience.validation import run
+
+        return run(a)
     if cmd == "catalog":
         from .catalog import scan
 

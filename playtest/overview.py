@@ -73,7 +73,7 @@ def overview(z, m):
     line, metric, detail = spotlight(z)
     hero = f"""<section class="hero"><div><div class="eyebrow">{e(z["id"])}　/　{scope}　·　{mode}</div>
     <h1>{e(z["project"])}</h1><p>{e(z["description"])}</p>
-    <p>{e(prompt)}</p><p>{tag("模拟代理")}　{tag("Godot " + str(z["version"]).split(".")[0] + "." + str(z["version"]).split(".")[1] if "." in str(z["version"]) else z["version"])}　{tag("无真人评分")}</p></div>
+    <p>{e(prompt)}</p><p>{tag("模拟代理")}　{tag("Godot " + str(z["version"]).split(".")[0] + "." + str(z["version"]).split(".")[1] if "." in str(z["version"]) else z["version"])}　{tag("部分问卷预测通过验证" if z.get("human_calibration") else "真人体验未校准")}</p></div>
     <div class="focal"><small>{line}</small><strong>{metric}</strong><p>{detail}</p><small><a href="#controls">查看对照与区间 ↓</a></small></div></section>"""
     hero += stats(
         [

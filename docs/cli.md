@@ -26,7 +26,11 @@ python3 lab.py brief --experiment relay-smoke --json
 
 实验 ID 对应一个确定的设计。改变游戏、策略、配置或对照计划时要换 ID。相同设计中断可续跑，已完整保存的局会复用。`--out` 可指向游戏目录外的新路径。使用自定义位置后，后续命令传 `--experiment "/path/to/experiment"`。自定义输出目录需自行管理 Git 忽略规则。
 
-## 看体验分数和改动建议
+## 同类基准和真人体验预测
+
+`reference` 从完成深度核对的实验导出匿名内容汇总。`validate` 可以用 `--peers` 比较同类游戏，用 `--feedback` 和 `--stimuli` 单独检验问卷预测，或用 `--clear` 清除验证结果。输入与样本要求见[操作说明](validation-guide.md)。
+
+## 看模拟行为和改动建议
 
 用 `python3 lab.py report --experiment relay-smoke --all` 从原始记录生成八项体验诊断。新实验运行 `play` 时自动生成。打开 `report/experience.html`，或者读 `brief --experiment relay-smoke --json` 的 `experience` 字段。详见[指标说明](experience.md)和[公开示例](../demo/experience.md)。
 

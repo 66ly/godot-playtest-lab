@@ -88,3 +88,50 @@
 .xp .xp-trend-inline strong{font-size:21px;color:#076451}
 .xp .xp-trend-inline small{font-size:12px;color:#415d56}
 #priority-findings{scroll-margin-top:85px}
+
+/* Keep the measured event prominent. The experience question supplies context. */
+.xp .xp-table thead th:first-child{width:25%}
+.xp .xp-table thead th:nth-child(2){width:21%}
+.xp .xp-table button{text-align:left}
+.xp .xp-table tbody th small{display:block;color:#55716b;font-weight:450;line-height:1.4;margin-top:2px;font-size:13px}
+.xp .xp-table button small{margin-left:16px}
+.xp .xp-table tbody td:nth-child(2),.xp .xp-table tbody .xp-line td:nth-child(2){font-size:clamp(15px,1.55vw,19px)}
+.xp-validation{margin:18px 0;display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));scroll-margin-top:80px}
+.xp-validation section,.xp-validation aside{margin:0;background:white;border:1px solid var(--hair);border-radius:12px;padding:16px 19px;min-width:0}
+.xp-validation aside{grid-column:1/-1;background:#f1f7f4;color:#385751;font-size:14px}
+.xp-validation h3{font-size:18px;margin:0 0 6px;color:#193e3d}
+.xp-validation p{font-size:15px;color:#375650;line-height:1.6}
+.xp-validation section:has(table){grid-column:1/-1}
+.xp-validation .xp-overflow{margin-top:12px}
+.xp .xp-validation table{font-size:14px}
+.xp .xp-validation table td,.xp .xp-validation table th{padding:9px}
+.xp .xp-validation table th:first-child{color:#163a37}
+.xp .xp-overflow#xp-matrix th[scope=col]{white-space:normal;min-width:122px}
+@media(max-width:740px){
+ .xp-validation{grid-template-columns:minmax(0,1fr)}
+ .xp-validation section,.xp-validation aside{padding:13px}
+ .xp .xp-table thead th:first-child{width:30%}
+ .xp .xp-table thead th:nth-child(2){width:22%}
+ .xp .xp-table tbody th small{font-size:12px}
+ .xp .xp-table button small{margin-left:0}
+ .xp .xp-table tbody .xp-line td:nth-child(2),.xp .xp-table tbody td:nth-child(2){font-size:14px}
+}
+
+.xp-page>.row:first-child{margin-bottom:26px}
+.xp .xp-table button{display:block;position:relative;padding-left:16px}
+.xp .xp-table button::before{position:absolute;left:0;top:7px}
+.xp .xp-table button small{margin-left:0}
+@media(max-width:700px){
+ .xp-page>.row:first-child{margin-bottom:21px}
+ .xp table.xp-table,.xp .xp-table tbody{display:block}
+ .xp .xp-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .xp .xp-table tbody>tr:not(.xp-why){display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;padding:13px 14px;gap:7px 6px;border-top:1px solid var(--hair)}
+ .xp .xp-table tbody>tr:first-child{border-top:0}
+ .xp .xp-table tbody>tr:not(.xp-why)>th,.xp .xp-table tbody>tr:not(.xp-why)>td{display:block;border:0;background:transparent;padding:0;font-size:14px;line-height:1.55}
+ .xp .xp-table tbody>tr:not(.xp-why)>td:nth-child(2){font-size:16px;text-align:right}
+ .xp .xp-table tbody>tr:not(.xp-why)>td:nth-child(3){grid-column:1/-1}
+ .xp .xp-table button{padding:0 0 0 14px;line-height:1.55}
+ .xp .xp-table button::before{top:0}
+ .xp .xp-table .xp-why:not([hidden]),.xp .xp-table .xp-why td{display:block}
+ .xp .xp-table .xp-why td>div{padding:13px 14px 14px 11px;font-size:13px}
+}

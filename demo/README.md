@@ -1,6 +1,6 @@
 # Signal Relay · 提前看见信标，能提高达成率吗？
 
-[English](#english) · [八项分数与玩家差异](experience.md) · [返回主页](../README.md) · [下载离线 HTML](https://github.com/66ly/godot-playtest-lab/raw/refs/heads/main/demo/index.html) · [查看游戏规则](../fixtures/relay/relay.gd)
+[English](#english) · [八项行为与玩家差异](experience.md) · [返回主页](../README.md) · [下载离线 HTML](https://github.com/66ly/godot-playtest-lab/raw/refs/heads/main/demo/index.html) · [查看游戏规则](../fixtures/relay/relay.gd)
 
 **模拟玩家更容易过关，但提前提示解决不了所有失误。** 在有提示的 8,604 次穿门中，仍有 612 次没拿到信标。其中 270 次已经输入了正确方向。[追加实验](#延长窗口后)保持提示不变，只延长穿门时间。
 

@@ -1,0 +1,335 @@
+{
+  "source": "https://raw.githubusercontent.com/cogtoolslab/fun-puzzles_cogsci25/53500c83ca9dada22de3f6031d74771a4800a0cc/",
+  "empirical_cells_checked": 48,
+  "players": 250,
+  "trials": 2000,
+  "puzzle_count": 24,
+  "cross_cohort": {
+    "enjoyable": {
+      "training_mean": {
+        "layouts": 24,
+        "mae": 1.20924,
+        "fold_mae": {
+          "A": 1.14148,
+          "B": 1.40088,
+          "C": 1.08537
+        }
+      },
+      "solved": {
+        "layouts": 24,
+        "mae": 0.68605,
+        "fold_mae": {
+          "A": 0.75424,
+          "B": 0.72205,
+          "C": 0.58187
+        }
+      },
+      "at_least_two_boxes": {
+        "layouts": 24,
+        "mae": 1.13828,
+        "fold_mae": {
+          "A": 1.12758,
+          "B": 1.35113,
+          "C": 0.93613
+        }
+      },
+      "solved_and_two_boxes": {
+        "layouts": 24,
+        "mae": 0.6975,
+        "fold_mae": {
+          "A": 0.75146,
+          "B": 0.72364,
+          "C": 0.61741
+        }
+      }
+    },
+    "difficult": {
+      "training_mean": {
+        "layouts": 24,
+        "mae": 1.07762,
+        "fold_mae": {
+          "A": 0.94309,
+          "B": 1.15852,
+          "C": 1.13125
+        }
+      },
+      "solved": {
+        "layouts": 24,
+        "mae": 0.38248,
+        "fold_mae": {
+          "A": 0.1483,
+          "B": 0.5184,
+          "C": 0.48074
+        }
+      },
+      "at_least_two_boxes": {
+        "layouts": 24,
+        "mae": 0.86726,
+        "fold_mae": {
+          "A": 0.67956,
+          "B": 1.03214,
+          "C": 0.89008
+        }
+      },
+      "solved_and_two_boxes": {
+        "layouts": 24,
+        "mae": 0.37465,
+        "fold_mae": {
+          "A": 0.17584,
+          "B": 0.50346,
+          "C": 0.44465
+        }
+      }
+    }
+  },
+  "cohorts": {
+    "enjoyable": {
+      "trials": 992,
+      "players": 124,
+      "missing_boxes": 3,
+      "unsolved_with_two": {
+        "trials": 443,
+        "mean": 4.39503
+      },
+      "solved": {
+        "trials": 316,
+        "mean": 8.36392
+      },
+      "unsolved_all": {
+        "trials": 676,
+        "mean": 4.15089
+      },
+      "within_player": {
+        "eligible": 95,
+        "mean_difference": 4.0805,
+        "higher_if_solved": 90
+      },
+      "holdout": {
+        "training_mean": {
+          "n": 989,
+          "mae": 2.76658,
+          "rmse": 3.12881,
+          "folds": {
+            "A": {
+              "n": 333,
+              "players": 42,
+              "layouts": 8,
+              "mae": 2.89107
+            },
+            "B": {
+              "n": 328,
+              "players": 41,
+              "layouts": 8,
+              "mae": 2.90464
+            },
+            "C": {
+              "n": 328,
+              "players": 41,
+              "layouts": 8,
+              "mae": 2.50214
+            }
+          }
+        },
+        "at_least_two_boxes": {
+          "n": 989,
+          "mae": 2.53214,
+          "rmse": 2.94334,
+          "folds": {
+            "A": {
+              "n": 333,
+              "players": 42,
+              "layouts": 8,
+              "mae": 2.62823
+            },
+            "B": {
+              "n": 328,
+              "players": 41,
+              "layouts": 8,
+              "mae": 2.65552
+            },
+            "C": {
+              "n": 328,
+              "players": 41,
+              "layouts": 8,
+              "mae": 2.3112
+            }
+          }
+        },
+        "solved": {
+          "n": 989,
+          "mae": 1.95849,
+          "rmse": 2.37318,
+          "folds": {
+            "A": {
+              "n": 333,
+              "players": 42,
+              "layouts": 8,
+              "mae": 2.10615
+            },
+            "B": {
+              "n": 328,
+              "players": 41,
+              "layouts": 8,
+              "mae": 1.91083
+            },
+            "C": {
+              "n": 328,
+              "players": 41,
+              "layouts": 8,
+              "mae": 1.85623
+            }
+          }
+        },
+        "box_count": {
+          "n": 989,
+          "mae": 1.94345,
+          "rmse": 2.35577,
+          "folds": {
+            "A": {
+              "n": 333,
+              "players": 42,
+              "layouts": 8,
+              "mae": 2.09098
+            },
+            "B": {
+              "n": 328,
+              "players": 41,
+              "layouts": 8,
+              "mae": 1.89423
+            },
+            "C": {
+              "n": 328,
+              "players": 41,
+              "layouts": 8,
+              "mae": 1.8429
+            }
+          }
+        }
+      }
+    },
+    "difficult": {
+      "trials": 1008,
+      "players": 126,
+      "missing_boxes": 4,
+      "unsolved_with_two": {
+        "trials": 391,
+        "mean": 9.15345
+      },
+      "solved": {
+        "trials": 364,
+        "mean": 5.10989
+      },
+      "unsolved_all": {
+        "trials": 644,
+        "mean": 9.22205
+      },
+      "within_player": {
+        "eligible": 93,
+        "mean_difference": -3.93525,
+        "higher_if_solved": 3
+      },
+      "holdout": {
+        "training_mean": {
+          "n": 1004,
+          "mae": 2.24065,
+          "rmse": 2.7212,
+          "folds": {
+            "A": {
+              "n": 360,
+              "players": 45,
+              "layouts": 8,
+              "mae": 2.13216
+            },
+            "B": {
+              "n": 327,
+              "players": 41,
+              "layouts": 8,
+              "mae": 2.28878
+            },
+            "C": {
+              "n": 317,
+              "players": 40,
+              "layouts": 8,
+              "mae": 2.31421
+            }
+          }
+        },
+        "at_least_two_boxes": {
+          "n": 1004,
+          "mae": 2.05269,
+          "rmse": 2.56189,
+          "folds": {
+            "A": {
+              "n": 360,
+              "players": 45,
+              "layouts": 8,
+              "mae": 1.94034
+            },
+            "B": {
+              "n": 327,
+              "players": 41,
+              "layouts": 8,
+              "mae": 2.16401
+            },
+            "C": {
+              "n": 317,
+              "players": 40,
+              "layouts": 8,
+              "mae": 2.06545
+            }
+          }
+        },
+        "solved": {
+          "n": 1004,
+          "mae": 1.36958,
+          "rmse": 1.82959,
+          "folds": {
+            "A": {
+              "n": 360,
+              "players": 45,
+              "layouts": 8,
+              "mae": 1.2427
+            },
+            "B": {
+              "n": 327,
+              "players": 41,
+              "layouts": 8,
+              "mae": 1.5163
+            },
+            "C": {
+              "n": 317,
+              "players": 40,
+              "layouts": 8,
+              "mae": 1.36234
+            }
+          }
+        },
+        "box_count": {
+          "n": 1004,
+          "mae": 1.36854,
+          "rmse": 1.83094,
+          "folds": {
+            "A": {
+              "n": 360,
+              "players": 45,
+              "layouts": 8,
+              "mae": 1.24416
+            },
+            "B": {
+              "n": 327,
+              "players": 41,
+              "layouts": 8,
+              "mae": 1.5156
+            },
+            "C": {
+              "n": 317,
+              "players": 40,
+              "layouts": 8,
+              "mae": 1.3581
+            }
+          }
+        }
+      }
+    }
+  }
+}

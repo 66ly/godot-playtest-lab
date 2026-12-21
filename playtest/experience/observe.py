@@ -4,12 +4,14 @@ from collections import Counter
 from statistics import median
 
 from ..common import clean_id, digest, dump, finite, load
+from ..metrics import competition
 from ..stats import mean, ratio
 
 BASIS = {
     "mode": "streak",
     "event": None,
     "stage": "阶段",
+    "streak_goal": None,
     "first": None,
     "last": None,
     "kind": None,
@@ -89,23 +91,47 @@ def _bursts(run, stages, rules):
     return found
 
 
-def burst_data(path, player, episodes, rules, refresh):
-    if rules["mode"] not in ("multi", "multi_rule"):
-        return {}
+def strict_choices(run, thresholds):
+    """Change just the tolerance. Keep the same decisions and equivalent outcomes."""
+    strict = dict(thresholds, competitive=thresholds["competitive"] / 2)
+    choices = eligible = 0
+    for step in run["steps"]:
+        if step["action"]["kind"] not in ("play", "tool", "pass"):
+            continue
+        result = competition(step["actions"], strict)
+        if result:
+            eligible += 1
+            choices += 1 - result["dominant"]
+    return [choices, eligible]
+
+
+def action_data(path, player, episodes, rules, refresh, thresholds):
+    bursts = rules["mode"] in ("multi", "multi_rule")
+    if not path or not (thresholds or bursts):
+        return {}, {}
     pid = clean_id(player["id"])
     source = path / "analysis/players" / (pid + ".json.gz")
     target = path / "analysis/score-cache" / (pid + ".json.gz")
-    key = digest(["events-1", load(source)["stamp"], rules["mode"], rules["event"]])
+    key = digest(["events-2", load(source)["stamp"], rules["mode"], rules["event"], thresholds])
     if target.is_file() and not refresh:
         cache = load(target)
         if cache.get("key") == key and digest(cache["rows"]) == cache.get("checksum"):
             return cache["rows"]
-    rows = {}
+    multi, strict = {}, {}
     for row in episodes:
+        if not bursts and not row["n_dominant"]:
+            continue
         run = load(path / "runs" / pid / f"{row['epoch']:04}.json.gz")
         if run["id"] != row["run"] or row["signature"] != run["signature"]:
             raise ValueError("Experience log mismatch")
-        rows[row["run"]] = _bursts(run, row["stages"], rules)
+        if bursts:
+            multi[row["run"]] = _bursts(run, row["stages"], rules)
+        if thresholds and row["n_dominant"]:
+            pair = strict_choices(run, thresholds)
+            if pair[1] != row["n_dominant"] or pair[0] > pair[1] - row["sum_dominant"]:
+                raise ValueError("Decision set changed during sensitivity check")
+            strict[row["run"]] = pair
+    rows = [multi, strict]
     dump(target, {"key": key, "rows": rows, "checksum": digest(rows)})
     return rows
 
@@ -133,6 +159,12 @@ def stage_facts(row, rules, cached, profile):
             marks[3] += 1
             for i in range(3):
                 marks[i] += int(length >= i + 1)
+            stages = row["stages"]
+            adjacent = any(
+                a.get("success") == b.get("success") == 1 and a["end"] + 1 == b["end"]
+                for a, b in zip(stages, stages[1:])
+            )
+            profile["adjacent"] += int(adjacent)
             proof.setdefault("payoff" if length >= 2 else "plain", locate(row, point))
     regions = {rules["first"]: [0, 0], rules["last"]: [0, 0]}
     steps = {}
@@ -164,7 +196,7 @@ def stage_facts(row, rules, cached, profile):
         profile["growth"].append([early, late])
 
 
-def player_facts(path, person, rows, matched, rules, windows, refresh=False):
+def player_facts(path, person, rows, matched, rules, windows, refresh=False, thresholds=None):
     pid = person["id"]
     good = sorted([r for r in rows if r["valid"]], key=lambda r: r["epoch"])
     profile = {
@@ -179,12 +211,15 @@ def player_facts(path, person, rows, matched, rules, windows, refresh=False):
         "proof": {},
         "growth": [],
         "multi": [0, 0, 0, 0, 0],
+        "adjacent": 0 if rules["mode"] == "streak" else None,
         "returns": [],
         "repeat_causes": {},
         "pairs": {k: x.get(pid, []) for k, x in matched.items()},
     }
     proof = profile["proof"]
-    cached = burst_data(path, person, good, rules, refresh)
+    cached, strict = action_data(path, person, good, rules, refresh, thresholds)
+    profile["strict_agency"] = mean(ratio(*pair) for pair in strict.values())
+    profile["strict_hits"] = sum(pair[0] for pair in strict.values())
     known_causes = set()
     last = rules["last_scene"]
     point = None
@@ -336,4 +371,10 @@ def supplemental(players, windows):
             mean(ratio(p["multi"][i], p["multi"][3]) for p in players) for i in (0, 1, 2, 4)
         ],
         "chain": sum(p["multi"][4] for p in players),
+        "adjacent": mean(
+            ratio(p["adjacent"], p["multi"][3]) for p in players if p["adjacent"] is not None
+        ),
+        "adjacent_hits": sum(p["adjacent"] or 0 for p in players),
+        "strict_agency": mean(p["strict_agency"] for p in players),
+        "strict_hits": sum(p["strict_hits"] for p in players),
     }

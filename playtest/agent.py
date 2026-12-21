@@ -128,9 +128,10 @@ def brief(path):
     custom = extra.brief(z) if extra and hasattr(extra, "brief") else {}
     if extra and hasattr(extra, "evidence"):
         custom.update(extra.evidence(path, z))
+    experience = briefing(path, z)
     return dict(
         ok=True,
-        experience=briefing(path, z),
+        experience=experience,
         additional_studies=extras(path, m),
         adapter_details=custom,
         experiment=z["id"],
@@ -145,7 +146,7 @@ def brief(path):
         },
         scope=z["support"],
         unobserved=z["limits"],
-        human_calibration=False,
+        human_calibration=experience.get("human_calibration", False),
         hypotheses=infer(z["controls"]),
         contrasts=samples,
         risks=[

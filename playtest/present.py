@@ -170,7 +170,7 @@ def frame(title, lead, content, scripts="", base="", back="index.html"):
 <header class="mast" id="top"><div class="shell"><a class="brand" href="{e(back)}">{logo}试玩实验室 <span>GODOT / LOCAL</span></a><nav class="links">{nav}</nav></div></header>
 <main class="shell"><noscript>打开本地脚本可使用筛选、曲线和回放。也可直接查阅同目录的摘要和数据表。</noscript>
 {content}
-<footer class="footer row"><span>Godot Playtest Lab　·　仅含本地模拟记录，无真人校准</span><a href="#top">返回顶部 ↑</a></footer></main>
+<footer class="footer row"><span>Godot Playtest Lab　·　本地模拟与独立验证分开报告</span><a href="#top">返回顶部 ↑</a></footer></main>
 <script src="{base}assets/base.js"></script>{scripts}</body></html>'''
 
 
@@ -347,7 +347,7 @@ def personal_page(path, m, p, info, rows, checks, opts, registry, extra=None):
         pid,
         [
             ("../index.html", "← 总览"),
-            (f"../experience.html?player={pid}", "体验得分"),
+            (f"../experience.html?player={pid}", "行为与对照"),
             ("#profile", "经历"),
             ("#sessions", "局序"),
             ("#trace", "逐步回放"),

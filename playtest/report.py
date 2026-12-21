@@ -227,7 +227,7 @@ def install_assets(path, m):
     return display_extension(m, folder)
 
 
-def build(path, player=None, refresh=False):
+def build(path, player=None, refresh=False, evidence=None):
     path = Path(path).resolve()
     with writer(path):
         m = load(path / "manifest.json")
@@ -281,7 +281,7 @@ def build(path, player=None, refresh=False):
             compart.enrich(path, m, z, options)
             if extra and hasattr(extra, "supplements"):
                 z["supplements"] = extra.supplements(path, z)
-            scores = publish(path, m, z, rows, extra, refresh)
+            scores = publish(path, m, z, rows, extra, refresh, evidence)
             index = index_data(path, m, z, rows, extra)
             content = extra.show(z, index["labels"]) if extra and hasattr(extra, "show") else ""
             page = render(z, m, status, reg, index, options, content, inline_section(scores))

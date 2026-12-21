@@ -8,12 +8,12 @@ from ..present import frame, json_script
 from ..stats import ratio, write_csv
 from . import FILES
 from .estimate import DIMS, PAIRED, points
-from .findings import format_score, pct, pp
+from .findings import pct, pp
 
 HERE = Path(__file__).parent
 NOTE = (
-    "各项反映模拟行为，不代表真人评价。成长感和策略深度只看胜负不同的配对，50 分表示打平。"
-    "挑战感越高，单局失败越多。挫败风险越高，越容易因同一原因再次失败。横线表示样本不足或不适用。"
+    "行为比例先按每名玩家计算再取平均，主动继续率按选择次数计算。胜率差包含结果相同的配对。"
+    "这些数字回答不同的问题，不能相加或当成玩家的满意度。"
 )
 
 
@@ -31,8 +31,17 @@ def mdtext(value):
     )
 
 
-def interval(values):
-    return "" if not values else " – ".join(f"{points(v):.1f}" for v in values)
+def interval(metric):
+    bounds = metric["interval95"]
+    if not bounds:
+        return ""
+    if metric["unit"] == "pp":
+        return " 至 ".join(f"{v:+.2f}" for v in bounds) + " 个百分点"
+    return " 至 ".join(f"{v:.1f}%" for v in bounds)
+
+
+def column(data, k):
+    return data["metric_names"][k] + ("（百分点）" if k in PAIRED else "（%）")
 
 
 def links(report):
@@ -43,25 +52,57 @@ def export(folder, data):
     records = []
     for k, name in DIMS.items():
         v = data["groups"][0]["scores"][k]
+        b = data["behavior"][k]
+        strict = data["sensitivity"].get(k, {})
+        peer = data["benchmark"]["metrics"].get(k, {})
         records.append(
             {
-                "维度": name,
-                "模拟得分": format_score(v, k),
+                "体验问题": name,
+                "模拟行为": b["name"],
+                "数值": b["value"],
+                "单位": b["unit"],
                 "诊断": v["diagnosis"],
-                "95% 模拟区间": interval(v["interval95"]),
+                "95% 模拟区间": interval(b),
                 "计算方法": data["methods"][k],
                 "有效人数": v["people"],
-                "合并分子": v["numerator"],
-                "合并分母": v["denominator"],
+                "合并分子": b["pooled_numerator"],
+                "合并分母": b["pooled_denominator"],
                 "全部配对数": v.get("n"),
                 "独赢": v["numerator"] if k in PAIRED else None,
                 "对照独赢": v.get("reverse"),
                 "同胜同败": v.get("tied"),
-                "胜率差（百分点）": 100 * v["net"] if v.get("net") is not None else None,
-                "缺失说明": v["reason"],
+                "胜率差（百分点）": b["value"] if k in PAIRED else None,
+                "缺失说明": b["reason"],
+                "样本提示": b["caution"],
+                "更严格的定义": strict.get("name"),
+                "更严格的比例（%）": points(strict.get("alternative")),
+                "同类样本数": peer.get("n"),
+                "同类分位": peer.get("percentile"),
+                "基准说明": peer.get("reason") or data["benchmark"]["reason"],
             }
         )
     write_csv(folder / FILES["scores"], records)
+    forecasts = []
+    for row in data["predictions"]["questions"].values():
+        mae = row.get("mae", {})
+        forecasts.append(
+            {
+                "真人问卷": row["label"],
+                "验证状态": row["status"],
+                "平均回答预测（1–7）": row["estimate"],
+                "原因": row["reason"],
+                "训练内容数": row.get("train", {}).get("contents"),
+                "验证内容数": row.get("test", {}).get("contents"),
+                "训练人数": row.get("train", {}).get("people"),
+                "验证人数": row.get("test", {}).get("people"),
+                "模型平均绝对误差": mae.get("model"),
+                "均值基准误差": mae.get("constant"),
+                "仅通关率基准误差": mae.get("success"),
+                "验证误差P90": row.get("error90"),
+                "同时胜出内容数": row.get("wins"),
+            }
+        )
+    write_csv(folder / FILES["validation"], forecasts)
     groups = []
     windows = []
     for g in data["groups"]:
@@ -72,7 +113,7 @@ def export(folder, data):
             "偏好": g["taste"],
             "人数": g["n"],
             "有效局数": g["episodes"],
-            **{name: format_score(g["scores"][k], k) for k, name in DIMS.items()},
+            **{column(data, k): g["behavior"][k]["value"] for k in DIMS},
         }
         for k in PAIRED:
             v = g["scores"][k]
@@ -83,13 +124,13 @@ def export(folder, data):
                         ("独赢", v["numerator"]),
                         ("反向独赢", v["reverse"]),
                         ("结果相同", v["tied"]),
-                        ("实际胜率差（百分点）", v["net"] * 100 if v["net"] is not None else None),
+                        ("实际胜率差（百分点）", g["behavior"][k]["value"]),
                     )
                 }
             )
         for k, name in DIMS.items():
-            group[name + "分母"] = g["scores"][k]["denominator"]
-            group[name + "区间"] = interval(g["scores"][k]["interval95"])
+            group[name + "分母"] = g["behavior"][k]["pooled_denominator"]
+            group[name + "区间"] = interval(g["behavior"][k])
         groups.append(group)
         for w in g["extra"]["windows"]:
             windows.append(
@@ -118,7 +159,7 @@ def export(folder, data):
             "编号": p["cell"],
             "有效局数": p["episodes"],
             "共同地图块": p["block"],
-            **{name: p["scores"][k] for k, name in DIMS.items()},
+            **{column(data, k): p["behavior"][k]["value"] for k in DIMS},
             "观察": p["advice"],
             "常用起手": p["opener"][0] if p["opener"] else None,
             "起手次数": p["opener"][1] if p["opener"] else None,
@@ -143,15 +184,127 @@ def md_table(head, values):
     return [row(head), "|" + "---|" * len(head), *[row(v) for v in values], ""]
 
 
-def md_section(data):
-    score = data["groups"][0]["scores"]
-    lines = ["## 游戏体验诊断（模拟）", "", NOTE, ""]
-    lines += md_table(
-        ["维度", "模拟分", "诊断"],
-        [[label, format_score(score[k], k), score[k]["diagnosis"]] for k, label in DIMS.items()],
+def context(data):
+    item = data.get("context")
+    if item and item["url"].startswith("https://") and not any(ch in item["url"] for ch in " ()\n<>"):
+        return item
+    return None
+
+
+def evidence_sections(data):
+    peer, forecast = data["benchmark"], data["predictions"]
+    rows = []
+    for k, entry in peer["metrics"].items():
+        count = entry["n"]
+        if entry["percentile"] is None:
+            rows.append([data["metric_names"][k], count, "—", "—", entry["reason"]])
+            continue
+
+        def show(x):
+            return pp(x) + " 个百分点" if k in PAIRED else pct(x)
+
+        rows.append(
+            [
+                data["metric_names"][k],
+                count,
+                f"P{entry['percentile']:g}",
+                show(entry["median"]),
+                " 至 ".join(show(v) for v in entry["iqr"]),
+            ]
+        )
+    yield (
+        "2　同类游戏基准",
+        peer["reason"],
+        ["行为", "独立游戏", "本作分位", "同类中位数", "中间 50% 或缺失原因"],
+        rows,
     )
+    rows = []
+    note = forecast["reason"]
+    if forecast.get("model"):
+        note += (
+            " 用新玩家对未见内容的平均回答检验预测。误差越小越好。每道题满分 7，最低 1。"
+            "P90 是留出样本中绝对误差的第 90 百分位。"
+        )
+        for q in forecast["questions"].values():
+            errors = q.get("mae", {})
+
+            def number(x):
+                return "—" if x is None else f"{x:.2f}"
+
+            tested = q["test"]["contents"]
+            rows.append(
+                [
+                    q["label"],
+                    number(q["estimate"]),
+                    f"{q['train']['contents']} / {tested}",
+                    number(errors.get("model")),
+                    number(errors.get("constant")),
+                    number(errors.get("success")),
+                    number(q.get("error90")),
+                    q["reason"] or f"{q['wins']} / {tested} 项同时胜出",
+                ]
+            )
+    else:
+        note += " 游玩乐趣、挑战、挫败和当下再玩意愿均待校准。"
+    yield (
+        "3　真人体验预测",
+        note,
+        [
+            "问卷题",
+            "预测均值",
+            "训练 / 验证内容",
+            "模型误差",
+            "均值误差",
+            "仅通关率误差",
+            "误差 P90",
+            "验证结果",
+        ],
+        rows,
+    )
+
+
+def evidence_panel(data):
+    sections = []
+    for title, note, headers, rows in evidence_sections(data):
+        table = ""
+        if rows:
+            columns = "".join(f"<th>{text(x)}</th>" for x in headers)
+            body = "".join(
+                "<tr>" + "".join(f"<td>{text(x)}</td>" for x in row) + "</tr>" for row in rows
+            )
+            table = (
+                f'<div class="xp-overflow" tabindex="0"><table><thead><tr>{columns}</tr></thead>'
+                f"<tbody>{body}</tbody></table></div>"
+            )
+        sections.append(f"<section><h3>{text(title)}</h3><p>{text(note)}</p>{table}</section>")
+    ctx = context(data)
+    if ctx:
+        sections.append(
+            f'<aside><b>研究参照　</b>{text(ctx["note"])} <a href="{text(ctx["url"])}" rel="noreferrer">{text(ctx["label"])} ↗</a></aside>'
+        )
+    return '<div class="xp-validation" id="xp-validation">' + "".join(sections) + "</div>"
+
+
+def md_section(data):
+    observed = data["behavior"]
+    lines = ["## 游戏体验诊断", "", "### 1　模拟行为", "", NOTE, ""]
+    lines += md_table(
+        ["体验问题", "实际观测", "结果", "如何解读"],
+        [
+            [label, observed[k]["name"], observed[k]["display"], observed[k]["diagnosis"]]
+            for k, label in DIMS.items()
+        ],
+    )
+    for heading, note, headers, rows in evidence_sections(data):
+        lines += ["### " + heading, "", mdtext(note), ""]
+        if rows:
+            lines += md_table(headers, rows)
+    ctx = context(data)
+    if ctx:
+        lines += [f"**研究参照**　{mdtext(ctx['note'])} [{mdtext(ctx['label'])}]({ctx['url']})", ""]
     lines += [
-        "[查看个人得分、公式和回放](experience.html)　·　[评分 CSV](../analysis/experience-scores.csv)"
+        "[查看个人记录、公式和回放](experience.html)　·　[行为与同类基准 CSV](../analysis/experience-scores.csv)"
+        "　·　[问卷验证 CSV](../analysis/experience-validation.csv)"
         "　·　[分组 CSV](../analysis/experience-groups.csv)　·　[逐人 CSV](../analysis/experience-players.csv)"
         "　·　[分段 CSV](../analysis/experience-windows.csv)",
         "",
@@ -179,9 +332,9 @@ def md_section(data):
     ):
         lines += [f"### {title}", ""]
         lines += md_table(
-            ["分组", "人数", *list(DIMS.values())[:-1]],
+            ["分组", "人数", *[data["metric_names"][k] for k in list(DIMS)[:-1]]],
             [
-                [g["label"], g["n"], *[format_score(g["scores"][k], k) for k in list(DIMS)[:-1]]]
+                [g["label"], g["n"], *[g["behavior"][k]["display"] for k in list(DIMS)[:-1]]]
                 for g in data["groups"]
                 if g[field] and not g[other]
             ],
@@ -201,18 +354,15 @@ def md_section(data):
         ],
     )
     lines += [
-        "第一局用来建立个人记录。换外观和坐标不算新发现。配对分数按有分歧的对数计算，其他分数让每个有记录的玩家等权。"
+        "第一局用来建立个人记录。换外观和坐标不算新发现。胜率差按全部配对计算，其他比例按有记录的模拟玩家平均，自主继续按选择次数统计。"
         "区间只反映抽样波动。玩法偏好由模型预先设定。",
         "",
-        "### 分数怎么算",
+        "### 如何计算",
         "",
     ]
     lines += md_table(
-        ["维度", "观察指标（比例乘 100）", "95% 模拟区间"],
-        [
-            [name, data["methods"][k], interval(score[k]["interval95"]) or "—"]
-            for k, name in DIMS.items()
-        ],
+        ["行为", "计算方法", "95% 模拟区间"],
+        [[observed[k]["name"], data["methods"][k], interval(observed[k]) or "—"] for k in DIMS],
     )
     for k in PAIRED:
         for i, study in enumerate(data["studies"][k]):
@@ -222,7 +372,13 @@ def md_section(data):
             lines.append(
                 f"- {DIMS[k]}　{label} `{study['name']}`，共 {n:,} 对，独赢 {study['gain']:,} 对，"
                 f"反向独赢 {study['loss']:,} 对，同胜同败 {n - study['gain'] - study['loss']:,} 对。"
-                + (f"全部配对的胜率差为 {effect} 个百分点。" if n else "")
+                + (
+                    "本批没有实际推演。"
+                    if k == "planning" and not study["tested"]
+                    else f"全部配对的胜率差为 {effect} 个百分点。"
+                    if n
+                    else ""
+                )
                 + f"该批对照的区间设置为重抽 {study['net_design']['draws']:,} 次。"
             )
     lines += [
@@ -235,17 +391,17 @@ def md_section(data):
 
 
 def static_table(data):
-    scores = data["groups"][0]["scores"]
+    scores = data["behavior"]
     body = []
     for k, name in DIMS.items():
         row = scores[k]
         color = "pressure" if k in ("challenge", "friction") else ""
         body.append(
-            f'<tr><th scope="row">{name}</th><td class="{color}">{format_score(row, k)}</td>'
+            f'<tr><th scope="row">{text(row["name"])}<small>{name}</small></th><td class="{color}">{text(row["display"])}</td>'
             f"<td>{text(row['diagnosis'])}</td></tr>"
         )
     return (
-        '<table class="xp-table"><thead><tr><th>维度</th><th>模拟分</th><th>诊断</th></tr></thead>'
+        '<table class="xp-table"><thead><tr><th>实际观测</th><th>结果</th><th>如何解读</th></tr></thead>'
         "<tbody>" + "".join(body) + "</tbody></table>"
     )
 
@@ -301,10 +457,16 @@ def inline_section(data):
     return (
         '<section id="experience" class="section xp"><div class="row"><h2>游戏体验诊断</h2>'
         '<div class="row"><a href="#priority-findings">主要发现与建议 ↓</a>'
-        '<a class="xp-link" href="experience.html">分组、个人得分和算法 ↗</a></div></div>'
-        '<div class="xp-card">' + static_table(data) + "</div>"
-        '<p class="small">' + NOTE + links(data) + "</p>"
-        '<h3 id="priority-findings">本次发现与修改建议</h3>' + evidence_list(data, True) + "</section>"
+        '<a class="xp-link" href="experience.html">分组、个人记录和算法 ↗</a></div></div>'
+        '<h3>1　模拟行为</h3><div class="xp-card">' + static_table(data) + "</div>"
+        '<p class="small">'
+        + NOTE
+        + links(data)
+        + "</p>"
+        + evidence_panel(data)
+        + '<h3 id="priority-findings">本次发现与修改建议</h3>'
+        + evidence_list(data, True)
+        + "</section>"
     )
 
 
@@ -316,29 +478,30 @@ def standalone(data):
     main = f"""<div class="xp xp-page">
     <div class="row"><div><p class="eyebrow">{heading}　/　{text(data["id"])}</p>
     <h1>游戏体验诊断</h1><p class="small">{sub}</p></div><div class="row"><a class="xp-link" href="#xp-findings">主要发现与建议 ↓</a><a href="../analysis/experience-scores.csv" download>下载总表</a></div></div>
-    <div id="xp-scores" class="xp-card"><div class="xp-filters">
+    <h2>1　模拟行为</h2><div id="xp-scores" class="xp-card"><div class="xp-filters">
     <label>熟练度<select id="xp-ability"><option value="">全部水平</option></select></label>
     <label>玩法偏好<select id="xp-taste"><option value="">全部偏好</option></select></label>
     <label>模拟玩家<select id="xp-player"><option value="">看整组</option></select></label>
     <button type="button" id="xp-reset">全体玩家</button><span id="xp-label" aria-live="polite"></span></div>
     <p id="xp-advice" hidden></p>
     <div id="xp-live">{static_table(data)}</div></div><p class="small">{NOTE}</p>
-    <p class="small">点维度名查看计算方法、样本量和证据。配对分数按胜负不同的对数计算，其他分数按有记录的玩家平均。{extra}</p>
-    <section id="xp-groups" class="section"><div class="row"><h2>不同玩家的分数</h2>
+    <p class="small">点击指标查看计算方法、样本量和回放。下方同类基准和问卷预测仅对应全体样本。{extra}</p>
+    {evidence_panel(data)}
+    <section id="xp-groups" class="section"><div class="row"><h2>不同玩家的行为</h2>
     <label>对照方式<select id="xp-kind"><option value="taste">玩法偏好</option><option value="ability">熟练度</option><option value="cell">交叉分组</option></select></label>
     </div><div class="xp-card xp-overflow" id="xp-matrix" tabindex="0"></div>
-    <p class="small">点击组名切换。偏好由模型事先设定，不代表真人喜好或市场比例。重玩意愿未校准，不列入分组对照。</p></section>
+    <p class="small">点击组名切换。偏好由模型事先设定，真实偏好和市场比例仍待调查。自主继续只看全体样本。</p></section>
     <section id="xp-trend" class="section"><h2>重玩后还会用出新互动吗？</h2><p class="small" id="xp-period"></p>
     <div id="xp-windows" class="xp-card"></div></section>
     <section id="xp-findings" class="section"><h2>全体样本的发现与建议</h2>
     <p class="small">下列结论来自完整实验，不随上方人群筛选改变。建议是需要验证的设计假设。</p>{evidence_list(data)}</section>
     <section id="xp-source" class="section"><h2>数据和计算方法</h2>
-    <div class="xp-card xp-meta"><p>每个分数只反映一个可观察行为，比例乘 100。主动重开实验另列模型的选择次数。没有真人反馈时不报真人意愿。各项不合计。</p>
-    <p>先计算每名玩家的比例，再取人均值。自主感先按局平均。合并计数供核对，直接相除可能得到不同结果。配对指标按完整配对计数，胜负不同的配对少于 {data["limits"]["min_changes"]} 对时不报分。</p>
-    <p>分数的 95% 模拟区间按共享地图编号整块重抽 {data["limits"]["draws"]:,} 次，保留同一人的所有记录。可用块少于 {data["limits"]["min_blocks"]} 个或没有可估计的变异时不展示。样本完整且分组均衡时，胜率差的区间沿用原对照的重抽次数，分组另设随机种子。分组对照只适合发现线索。</p>
+    <div class="xp-card xp-meta"><p>先计算每名玩家的比例，再取人均值。多种近似选择占比先按局平均。合并计数供核对，直接相除可能得到不同结果。模型主动继续率按选择次数计算。</p>
+    <p>胜率差按所有合格配对计算。改变胜负的配对少于 {data["limits"]["min_changes"]} 对时会标注样本提示。模拟行为的 95% 区间按共享地图编号整块重抽 {data["limits"]["draws"]:,} 次，保留同一人的所有记录。可用块少于 {data["limits"]["min_blocks"]} 个或没有可估计的变异时不展示。样本完整且分组均衡时，胜率差的区间沿用原对照的重抽次数，分组另设随机种子。分组对照只适合发现线索。</p>
     <p>多批对照各自列出。优先采用无执行错误、覆盖人数较多的批次。同等覆盖时先取独立复测，再按轮数、局序和名称选择。不会按效果大小挑选。</p>
     <div id="xp-studies"></div><div class="xp-downloads">
-    <a href="../analysis/experience-groups.csv">分组分数 CSV ↓</a><a href="../analysis/experience-players.csv">逐人得分 CSV ↓</a>
+    <a href="../analysis/experience-groups.csv">分组行为 CSV ↓</a><a href="../analysis/experience-players.csv">逐人记录 CSV ↓</a>
+    <a href="../analysis/experience-validation.csv">问卷验证 CSV ↓</a>
     <a href="../analysis/experience-windows.csv">重玩趋势 CSV ↓</a><a href="../analysis/experience.json">机器可读 JSON ↗</a>
     <a href="SUMMARY.md">完整摘要 ↗</a></div></div></section></div>"""
     scripts = '<script src="data/experience.js"></script><script src="assets/experience.js"></script>'

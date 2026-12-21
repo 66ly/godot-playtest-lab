@@ -15,6 +15,7 @@
 /adapters/snake/*
 !/adapters/snake/adapter.json
 !/adapters/snake/pt_adapter.gd
+!/adapters/snake/display.py
 /fixtures/*
 !/fixtures/relay/
 !/fixtures/snake/

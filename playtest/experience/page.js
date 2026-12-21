@@ -9,7 +9,6 @@
   const num = n => n == null ? '—' : n.toLocaleString('en-US');
   const pct = x => x == null ? '—' : (Math.round((x + 1e-12) * 1000) / 10).toFixed(1) + '%';
   const pp = x => (x > 0 ? '+' : '') + (Math.sign(x)*Math.round(Math.abs(x)*1e4+1e-9)/100).toFixed(2);
-  const score = x => x == null ? '—' : x.toFixed(1);
   const key = (obj, prop) => Object.prototype.hasOwnProperty.call(obj, prop) ? prop : '';
   const list = Object.keys(players).sort();
   const htmlLink = (file,title) => `<a href="${esc(file)}">${esc(title)} ↗</a>`;
@@ -59,27 +58,27 @@
     }
     if (p.reasons[k]) return p.reasons[k];
     const [a, b] = p.counts[k], n = num(a), all = num(b);
-    if (k === 'agency') return `合并记录中，${n} / ${all} 次决策有多种有竞争力的结果。得分按局平均。`;
+    if (k === 'agency') return `合并记录中，${n} / ${all} 次决策有多种近似选择。容差减半后，按局平均为 ${pct(p.strict_agency)}。`;
     if (k === 'discovery') return `${n} / ${all} 局重玩中出现了新方法、新规则或新组合。`;
     if (k === 'friction') return `首次有明确败因的失败以后，${all} 次失败中有 ${n} 次重复了场景与败因。`;
     if (k === 'challenge') return `${all} 局有胜负，${n} 局失败。${p.milestone == null ? '' : p.milestone ? '打赢过最终战。' : '观察期内没打赢最终战。'}`;
-    if (rules.mode === 'streak') return `${all} 局中，${n} 局至少连续两次达成阶段目标。`;
+    if (rules.mode === 'streak') return `${all} 局中，${n} 局有两个相邻阶段达标。其中 ${num(p.adjacent)} 局在连续两步达标。`;
     return `${n} / ${all} 个可评估场次出现多目标爆发。` + (rules.event ? `其中 ${num(p.multi[4])} 场还有接力。` : '');
   }
   function detail(k) {
     const v = selected.scores[k], r = subject && isPair(k) ? subject.contrasts[k] : v;
     const lines = [methods[k]];
-    if (isPair(k) && r.n) {
-      lines.push(`共 ${num(r.n)} 对，实验组独赢 ${num(r.numerator)} 对，反向独赢 ${num(r.reverse)} 对，同胜同败 ${num(r.tied)} 对。得分只比较 ${num(r.denominator)} 对不同的结局。`);
+    if (isPair(k) && r.n && (k !== 'planning' || r.tested)) {
+      lines.push(`共 ${num(r.n)} 对，实验组独赢 ${num(r.numerator)} 对，反向独赢 ${num(r.reverse)} 对，同胜同败 ${num(r.tied)} 对。`);
       lines.push(`计入相同结局后，两边分别赢 ${num(r.left)} 和 ${num(r.right)} 局。胜率差 ${pp(r.net)} 个百分点。`
         + (r.net_interval95 ? `95% 模拟区间为 ${r.net_interval95.map(pp).join(' 至 ')} 个百分点。` : ''));
       if (r.net_design) lines.push(`胜率差按本批对照的设置重抽 ${num(r.net_design.draws)} 次。`);
       if (k === 'planning') lines.push(`额外前瞻实际参与了 ${num(r.tested)} 对决策。`);
-    } else if (!subject && v.denominator) {
+    } else if (!isPair(k) && !subject && v.denominator) {
       lines.push(`有 ${num(v.people)} 人提供了有效记录。合并计数为 ${num(v.numerator)} / ${num(v.denominator)}。长局和玩得多的玩家不会因此获得更高权重。`);
     }
-    if (!subject && v.interval95) lines.push(`得分的 95% 模拟区间为 ${v.interval95.map(x=>pct(x).slice(0,-1)).join(' 至 ')}。`);
-    if (subject) lines.push(`同组 ${selected.n} 人，${dimensions[k]}得分为 ${score(v.score)}。`);
+    if (!subject && !isPair(k) && v.interval95) lines.push(`95% 模拟区间为 ${v.interval95.map(pct).join(' 至 ')}。`);
+    if (subject) lines.push(`同组 ${selected.n} 人，${selected.behavior[k].name}为 ${selected.behavior[k].display}。`);
     if (k === 'mastery') {
       const b = subject ? subject.individual_growth : selected.extra.growth;
       if (b.runs) lines.push(`同一局内的成长另算。${num(b.runs)} 局中有 ${num(b.higher)} 局后段每手收益提高。前后段均值为 ${b.early.toFixed(2)} 和 ${b.late.toFixed(2)}。只比较两处都到过的记录。`);
@@ -103,14 +102,12 @@
   function render() {
     const rows = order.map(k => {
       const active = expanded === k;
-      const v = subject ? subject.scores[k] : selected.scores[k].score;
+      const v = (subject || selected).behavior[k];
       const color = k === 'friction' || k === 'challenge' ? 'pressure' : '';
-      const value = v == null ? k === 'return' ? '待校准' : '—' : score(v);
-      const bar = v == null ? '' : `<meter min="0" max="100" value="${v}" aria-hidden="true"></meter>`;
-      return `<tr class="xp-line" data-xp="${k}"><th scope="row"><button type="button" aria-expanded="${active}" aria-controls="xrow-${k}">${dimensions[k]}</button></th><td class="${color}">${value}${bar}</td><td>${esc(diagnosis(k))}</td></tr>
+      return `<tr class="xp-line" data-xp="${k}"><th scope="row"><button type="button" aria-expanded="${active}" aria-controls="xrow-${k}">${esc(v.name)}<small>${esc(dimensions[k])}</small></button></th><td class="${color}">${esc(v.display)}</td><td>${esc(diagnosis(k))}</td></tr>
         <tr class="xp-why" id="xrow-${k}" ${active?'':'hidden'}><td colspan="3"><div>${detail(k)}</div></td></tr>`;
     });
-    $('live').innerHTML = `<table class="xp-table"><thead><tr><th>维度</th><th>模拟分 <small>/ 100</small></th><th>诊断</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+    $('live').innerHTML = `<table class="xp-table"><thead><tr><th>实际观测</th><th>结果</th><th>如何解读</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
     const advice = $('advice');
     advice.hidden = !subject;
     if (subject) {
@@ -131,9 +128,9 @@
   }
   function matrix() {
     const kind = $('kind').value;
-    const top = order.slice(0,-1).map(k=>`<th scope="col">${dimensions[k]}</th>`).join('');
+    const top = order.slice(0,-1).map(k=>`<th scope="col">${esc(data.metric_names[k])}</th>`).join('');
     const rows = groups.filter(g=>!g.index||cohort(g)===kind).map(g=>{
-      const items = order.slice(0,-1).map(k=>`<td>${score(g.scores[k].score)}</td>`).join('');
+      const items = order.slice(0,-1).map(k=>`<td>${esc(g.behavior[k].display)}</td>`).join('');
       return `<tr class="${g.index===selected.index?'selected':''}"><th scope="row"><button type="button" data-cohort="${g.index}">${esc(g.label)}</button></th><td>${g.n}</td>${items}</tr>`;
     });
     $('matrix').innerHTML = `<table><thead><tr><th>组别</th><th>人数</th>${top}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
@@ -193,7 +190,7 @@
   const sources = [];
   for(const k of ['mastery','planning']){
     studies[k].forEach((s,i)=>{
-      const net = s.n ? pp((s.gain-s.loss)/s.n)+' 个百分点' : '无胜负';
+      const net = k==='planning' && !s.tested ? '未实际推演' : s.n ? pp((s.gain-s.loss)/s.n)+' 个百分点' : '无胜负';
       sources.push(`<p><b>${dimensions[k]} · ${i?'另列':'主表'}</b>　${esc(s.name)}　${num(s.n)} 对，独赢 ${num(s.gain)} 对，反向独赢 ${num(s.loss)} 对。净胜率差 ${net}。</p>`);
     });
   }

@@ -5,12 +5,13 @@ from pathlib import Path
 from ..common import digest, dump, files_hash, load, writer
 from ..present import labels
 from ..stats import group, ratio
+from .behavior import names, present, sensitivity
 from .estimate import DIMS, DRAWS, MIN_FLIPS, PAIRED, SEED, measures, populations
 from .findings import definitions, describe, findings, missing_comparisons, player_advice
 from .observe import player_facts, rules_for, supplemental, timeline
 from .pairs import studies
 
-VERSION = "experience-1"
+VERSION = "experience-2"
 FILES = {
     "page": "report/experience.html",
     "data": "analysis/experience.json",
@@ -18,6 +19,7 @@ FILES = {
     "groups": "analysis/experience-groups.csv",
     "players": "analysis/experience-players.csv",
     "windows": "analysis/experience-windows.csv",
+    "validation": "analysis/experience-validation.csv",
 }
 
 
@@ -58,23 +60,27 @@ def choices(z):
     return {"yes": yes, "n": n, "rate": ratio(yes, n), "scenarios": info.get("scenarios", [])}
 
 
-def assemble(path, m, z, episodes, adapter=None, refresh=False):
+def assemble(path, m, z, episodes, adapter=None, refresh=False, evidence=None):
     rules = rules_for(adapter, m)
     config = m["config"]
     matched, info = studies(path)
     windows = timeline(m["epochs"])
     by_player = group(episodes, lambda r: r["player_id"])
     people = [
-        player_facts(path, p, by_player.get(p["id"], []), matched, rules, windows, refresh)
+        player_facts(
+            path, p, by_player.get(p["id"], []), matched, rules, windows, refresh, config["thresholds"]
+        )
         for p in m["players"]
     ]
     groups = populations(people, config, windows, info)
     voluntary = choices(z)
+    metric_names = names(rules)
+    tolerance = config["thresholds"]["competitive"]
     for g in groups:
-        describe(g, rules, voluntary)
+        describe(g, rules, voluntary, tolerance)
     for p in people:
         scores = measures([p], config["thresholds"]["interval_clusters"], info)
-        p["scores"] = {k: v["score"] for k, v in scores.items()}
+        p["behavior"] = present(scores, metric_names)
         p["reasons"] = {k: v["reason"] for k, v in scores.items() if v["reason"]}
         p["contrasts"] = {k: scores[k] for k in PAIRED}
         p["individual_growth"] = supplemental([p], windows)["growth"]
@@ -89,7 +95,10 @@ def assemble(path, m, z, episodes, adapter=None, refresh=False):
         focus = [dict(indexed[k], **item) for k, item in tailored["priorities"].items() if k in indexed]
         notes = focus + [q for q in notes if q["dimension"] not in tailored["priorities"]]
     notes.extend(tailored.get("findings", []))
-    return {
+    for g in groups:
+        g["behavior"] = present(g["scores"], metric_names, voluntary if not g["index"] else None)
+        g["sensitivity"] = sensitivity(g, rules, tolerance)
+    report = {
         "version": VERSION,
         "generator": version(),
         "plan": m["plan_hash"],
@@ -101,7 +110,9 @@ def assemble(path, m, z, episodes, adapter=None, refresh=False):
         "epochs": m["epochs"],
         "mandatory": z["mandatory"],
         "summary": z["summary"],
-        "human_calibration": False,
+        "behavior": groups[0]["behavior"],
+        "sensitivity": groups[0]["sensitivity"],
+        "metric_names": metric_names,
         "dimensions": DIMS,
         "order": list(DIMS),
         "rules": rules,
@@ -120,14 +131,31 @@ def assemble(path, m, z, episodes, adapter=None, refresh=False):
         "groups": groups,
         "players": {p["id"]: p for p in people},
         "related": tailored.get("related", []),
+        "context": tailored.get("context"),
     }
+    from .validation import attach
+
+    attach(path, report, m, z, evidence)
+    return report
 
 
-def publish(path, m, z, rows, adapter, refresh):
+LAYERS = (
+    "behavior",
+    "sensitivity",
+    "benchmark",
+    "predictions",
+    "human_calibration",
+    "validation",
+    "context",
+)
+
+
+def publish(path, m, z, rows, adapter, refresh, evidence=None):
     from .render import save
 
-    report = assemble(path, m, z, rows, adapter, refresh)
+    report = assemble(path, m, z, rows, adapter, refresh, evidence)
     save(path, report)
+    z["human_calibration"] = report["human_calibration"]
     scores = report["groups"][0]
     z["experience"] = {
         "version": VERSION,
@@ -138,6 +166,7 @@ def publish(path, m, z, rows, adapter, refresh):
         "dimensions": DIMS,
         "methods": report["methods"],
         "scores": scores["scores"],
+        **{key: report[key] for key in LAYERS},
         "findings": report["findings"],
         "gaps": report["gaps"],
         "extra": scores["extra"],
@@ -150,7 +179,8 @@ def publish(path, m, z, rows, adapter, refresh):
                 "ability": g["ability"],
                 "taste": g["taste"],
                 "n": g["n"],
-                "scores": {k: v["score"] for k, v in g["scores"].items()},
+                "behavior": {k: v["display"] for k, v in g["behavior"].items()},
+                "sensitivity": g["sensitivity"],
                 "contrasts": {
                     k: {
                         name: g["scores"][k][name]
@@ -175,8 +205,8 @@ def briefing(path, overview):
     return {
         "available": True,
         "model": view["version"],
-        "human_calibration": False,
-        "meaning": "行为指标分开看。两项配对分数以 50 为持平。挑战越高失败越多，挫败风险越高复败越多。无总分。",
+        **{key: view[key] for key in LAYERS},
+        "meaning": "先读 behavior 的名称、数值和单位。pp 表示所有配对的胜率差，0 为持平。benchmark 只报同协议的游戏分位。predictions 只在独立真人验证通过后给出对应问卷预测。旧 scores 仅供核对计数。没有总分。",
         "files": {k: str(path / name) for k, name in view["files"].items()},
         "dimensions": view["dimensions"],
         "scores": view["scores"],
@@ -197,7 +227,14 @@ def audit_report(path, overview, required=False):
         if required:
             raise ValueError("Missing experience measurements")
         return None
-    if view["files"] != FILES or not all((path / filename).is_file() for filename in FILES.values()):
+    required_files = (
+        FILES
+        if view.get("version") != "experience-1"
+        else {k: v for k, v in FILES.items() if k != "validation"}
+    )
+    if view["files"] != required_files or not all(
+        (path / filename).is_file() for filename in required_files.values()
+    ):
         raise ValueError("Missing experience files. Run report --all.")
     data = load(path / FILES["data"])
     if (
@@ -211,7 +248,14 @@ def audit_report(path, overview, required=False):
         or data["groups"][0]["extra"] != view["extra"]
         or data["dimensions"] != view["dimensions"]
         or data["summary"] != overview["summary"]
-        or data["human_calibration"] is not False
+        or (
+            data["version"] == VERSION
+            and (
+                any(data.get(k) != view.get(k) for k in LAYERS)
+                or data["behavior"] != data["groups"][0]["behavior"]
+                or data["human_calibration"] != overview.get("human_calibration")
+            )
+        )
         or data["groups"][0]["scores"] != view["scores"]
         or data["gaps"] != view["gaps"]
         or data["findings"] != view["findings"]
@@ -219,6 +263,10 @@ def audit_report(path, overview, required=False):
         or digest(data) != view["digest"]
     ):
         raise ValueError("Experience report mismatch. Run report --all.")
+    if data["version"] == VERSION:
+        from .validation import verify
+
+        verify(data, overview)
     return {"model": data["version"], "groups": len(data["groups"]), "players": len(data["players"])}
 
 
