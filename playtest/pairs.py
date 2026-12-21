@@ -298,4 +298,7 @@ def operate(a):
     from .health import viewer_ready as health_viewer_ready
 
     health_viewer_ready(folder, a.source, a.name)
+    from .metric_table import after_replay
+
+    after_replay(folder)
     return dict(info, entry=str(target / "index.html"))

@@ -113,7 +113,9 @@ python3 lab.py play --project fixtures/snake --preset pilot --workers 3 \
 
 ### 检查自己的设计目标
 
-打开 `report/health.html` 可以筛选问题、比较四档能力和六种偏好、展开每项的依据与复测建议。下面这组命令复现上面的第二次实验。
+在报告首页点 **设计指标**，就能看到每项的实测值、95% 模拟区间、目标和判断。偏离目标的项目排在前面。你也可以在体验页点 **查看全部指标**，或在 `report/SUMMARY.md` 里直接读表。点指标名，会跳到 `report/health.html` 里对应的样本、算法和复测建议。
+
+下面的命令复现贪吃蛇的第二次实验，共检查 9 项设计目标。
 
 ```sh
 python3 lab.py play --project fixtures/snake --preset design \

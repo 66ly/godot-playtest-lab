@@ -657,6 +657,7 @@ def render(z, m, status, registry, index, opts, extension="", scores=""):
     return frame(
         z["project"] + " / " + z["id"],
         [
+            ("#design-metrics", "设计指标"),
             ("#experience", "体验"),
             ("#filters", "筛选"),
             ("#players", "档案"),

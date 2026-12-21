@@ -2,6 +2,8 @@
 
 [返回首页](../README.md) · [English](#english) · [重放第 29 步](#重放第-29-步) · [游戏规则](../fixtures/snake/snake.gd) · [适配器](../adapters/snake/pt_adapter.gd)
 
+**[查看 9 项设计指标、实测值和目标](health.md)**。这张表来自另一次预先设定目标的 1,440 局实验。
+
 [首页的八项诊断](../README.md#报告里的八项体验诊断)来自 `snake-pilot`。这里把小规模试跑和 12,000 局的实验分开，补上玩家分组、对照结果和第 29 步的证据。两批都在 Godot 4.7.1 下运行。所有人数、操作和胜负均来自模拟。
 
 | 实验 | 参加人数 × 每人局数 | 主实验通关 | 额外对照局数 | 结论能用到哪里 |
@@ -66,6 +68,8 @@
 ## English
 
 [Back to the README](../README.en.md#snake-playtest-report) · [Replay commands](#重放第-29-步)
+
+[See all nine targets and measured results](health.md#english) from a separate 1,440-run study with preregistered goals.
 
 The pilot recorded 170 wins in 360 main runs. The lab also played 936 control runs. Of the 190 losses, 113 were wall crashes, 47 were self-collisions and 30 ran out of moves. Among the wall crashes, the model had picked a safe move 68 times. Another 40 times it picked a losing move despite having a way out. In 5 cases every input would have ended the run. The model has a preset slip rate, so these counts cannot tell you how often people mistype a move.
 

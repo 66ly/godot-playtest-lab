@@ -4,7 +4,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-from . import ROOT, compart, health
+from . import ROOT, compart, health, metric_table
 from .analysis import controls, controls_person, summarize
 from .capture import capture, extension, measurement_hash
 from .common import atomic, clean_id, dump, exp_path, load, writer
@@ -284,6 +284,9 @@ def build(path, player=None, refresh=False, evidence=None, health_request=None):
             scores = publish(path, m, z, rows, extra, refresh, evidence)
             review = health.publish(path, m, z, rows, scores, health_request, refresh)
             intro, notes = health.sections(review)
+            intro += metric_table.table(review)
+            notes += metric_table.markdown(review)
+            metric_table.include(path, z, review)
             index = index_data(path, m, z, rows, extra)
             content = extra.show(z, index["labels"]) if extra and hasattr(extra, "show") else ""
             page = render(z, m, status, reg, index, options, content, intro + inline_section(scores))

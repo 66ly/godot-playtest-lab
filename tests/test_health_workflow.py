@@ -273,6 +273,16 @@ class NativeWorkflow(unittest.TestCase):
         changed = cli(*self.review, "--targets", self.file)
         self.assertEqual(changed["profile"]["mode"], "review")
         self.assertEqual(changed["overall"]["unknown"], 2)
+        # A revised design should also be visible on the ordinary entry points.
+        for page in ("index.html", "experience.html", "SUMMARY.md"):
+            body = (self.study / "report" / page).read_text(encoding="utf-8")
+            self.assertIn("2 项设计指标", body)
+            self.assertIn("health.html#goal-turns_boss", body)
+            self.assertIn("health.html#goal-challenge", body)
+            if page.endswith(".html"):
+                self.assertEqual(body.count('id="design-metrics"'), 1)
+                self.assertEqual(body.count('data-metric="'), 2)
+                self.assertIn('href="#design-metrics"', body)
         cli("report", "--experiment", self.study, "--all")
         self.assertEqual(cli(*self.review, "--full")["profile"], changed["profile"])
         self.assertEqual(load(self.study / "manifest.json")["config"]["health_targets"], original)

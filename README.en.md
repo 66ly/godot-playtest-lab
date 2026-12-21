@@ -113,7 +113,9 @@ Use a fresh `--id` for each experiment. To try the game yourself, open `fixtures
 
 ### Check your design goals
 
-The second study uses a separate seed and nine targets. Open `report/health.html` inside the experiment folder to compare four skill levels and six play styles. Expand a row to see the denominator, uncertainty and a proposed follow-up.
+Select **设计指标** on the report home page to compare each result with its target and 95% simulation interval. Missed targets appear first. The same table is on the experience page and in `report/SUMMARY.md`. Select a metric to open its evidence and the suggested follow-up in `report/health.html`.
+
+The second Snake study uses a different seed and nine targets.
 
 ```sh
 python3 lab.py play --project fixtures/snake --preset design \
