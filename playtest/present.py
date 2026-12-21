@@ -347,6 +347,7 @@ def personal_page(path, m, p, info, rows, checks, opts, registry, extra=None):
         pid,
         [
             ("../index.html", "← 总览"),
+            (f"../experience.html?player={pid}", "体验得分"),
             ("#profile", "经历"),
             ("#sessions", "局序"),
             ("#trace", "逐步回放"),

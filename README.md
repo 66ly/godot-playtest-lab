@@ -1,6 +1,6 @@
 # Godot Playtest Lab
 
-[English](README.en.md) · 简体中文　|　[下载 ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip) · [示例报告](demo/README.md) · [接入自己的游戏](docs/adapter.md) · [给 AI 助手用](docs/agent.md)
+[English](README.en.md) · 简体中文　|　[下载 ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip) · [示例报告](demo/README.md) · [体验评分示例](demo/experience.md) · [接入自己的游戏](docs/adapter.md) · [给 AI 助手用](docs/agent.md)
 
 用 Godot Playtest Lab，你可以让同一批模拟玩家在改版前后各玩一遍你的 Godot 4 游戏。某一关上次没过，这次过了？对照两次回放，就能看到玩家从哪一步开始做出了不同的选择。
 
@@ -44,8 +44,13 @@ python3 lab.py play --project fixtures/relay --preset smoke \
 
 ## 怎么读报告
 
+在报告首页点「体验」，先看八项分数和最值得改的地方。点「分组、个人得分和算法」，可以按水平和玩法偏好比较，也可以选一个玩家，沿着回放看他是怎么输的。
+
+比如在[这份 360 局的报告](demo/experience.md)里，模拟玩家有 95% 的局能连续过两道门。可一共输了 66 局，光入门组就输了 60 局。两道门之间的顺手程度和整局难度，要分开看。[每项分数怎么算？](docs/experience.md)
+
 | 你想查什么 | 从哪里看 |
 | --- | --- |
+| 重玩时还有新发现吗？多想一步对谁帮助最大？ | 打开 `report/experience.html`，看分段趋势和不同水平的对照。点维度名称能查到分母和回放。 |
 | 谁卡住了？多玩几局有没有好转？ | 在 `report/index.html` 按玩家水平、偏好或局次筛选。[看一张报告截图](demo/lab.png) |
 | 玩家当时看见了什么？还有哪些选项？ | 打开 `report/players/<ID>.html`，逐步看备选动作、实际输入、游戏判定和记忆变化。 |
 | 换个操作能救回来吗？ | 用 `branch` 重放到那一步，换一个当时能选的动作，再让两种走法各自跑到最后。 |

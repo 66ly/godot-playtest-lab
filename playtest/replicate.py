@@ -476,4 +476,9 @@ def replicate(a):
                 scheduled=plan["scheduled"],
                 planned=plan["planned"],
             )
-        return evaluate(folder, m, dst, plan, meta, a.workers, a.verify)
+        result = evaluate(folder, m, dst, plan, meta, a.workers, a.verify)
+    if not a.verify and (folder / "analysis/overview.json").is_file():
+        from .report import build
+
+        result["experience"] = build(folder)["experience"]
+    return result

@@ -1,6 +1,6 @@
 # Godot Playtest Lab
 
-English · [简体中文](README.md)　|　[Download ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip) · [Demo report](demo/README.md#english) · [Example adapter](adapters/relay/pt_adapter.gd) · [Agent guide](docs/agent.md)
+English · [简体中文](README.md)　|　[Download ZIP](https://github.com/66ly/godot-playtest-lab/archive/refs/heads/main.zip) · [Demo report](demo/README.md#english) · [Sample scores](demo/experience.md#english) · [Example adapter](adapters/relay/pt_adapter.gd) · [Agent guide](docs/agent.md)
 
 Godot Playtest Lab lets you run the same simulated players through two versions of a Godot 4 game. If a player beats a level they used to lose, you can replay both attempts to see where their choices differed.
 
@@ -43,6 +43,10 @@ In this smoke test, 24 simulated players each play twice. The runner then plays 
 - To play it yourself, import `fixtures/relay/project.godot` in Godot. Use ←, ↑ and → for the left, middle and right lanes. Press Space after a run to start again. You get 80 physics ticks per gate when playing by hand. The cue experiment uses 42.
 
 ## Read a playtest report
+
+Open the **Experience** section (体验) on the report home page. It shows eight measures and the main findings. In the [360-run pilot](demo/experience.md#english), players cleared two gates in a row on 95% of attempts. Yet beginners accounted for 60 of the 66 losses. A short streak tells you little about who can finish the level.
+
+Open `report/experience.html` to compare skill levels and play styles. Pick a player and click a measure to see how it was calculated and replay the relevant decisions. [How to read the scores](docs/experience.md#english)
 
 | Question | Where to look |
 | --- | --- |

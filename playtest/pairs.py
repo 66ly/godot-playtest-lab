@@ -292,4 +292,7 @@ def operate(a):
             digest=hashlib.sha256(datafile.read_bytes()).hexdigest(),
         )
         dump(target / "index.json", info)
+    from .experience import viewer_ready
+
+    viewer_ready(folder, a.source, a.name)
     return dict(info, entry=str(target / "index.html"))

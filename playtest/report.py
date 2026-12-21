@@ -8,6 +8,8 @@ from . import ROOT, compart
 from .analysis import controls, controls_person, summarize
 from .capture import capture, extension, measurement_hash
 from .common import atomic, clean_id, dump, exp_path, load, writer
+from .experience import publish
+from .experience.render import inline_section, md_section
 from .judgement import infer
 from .overview import render
 from .present import (
@@ -216,8 +218,12 @@ def md(z, m, opts, extra):
 
 def install_assets(path, m):
     folder = path / "report"
-    for name in ("base.js", "index.js", "player.js", "lab.css"):
+    for name in ("base.js", "index.js", "player.js"):
         atomic(folder / "assets" / name, (WEB / name).read_bytes())
+    style = (
+        (WEB / "lab.css").read_bytes() + b"\n" + (ROOT / "playtest/experience/page.css").read_bytes()
+    )
+    atomic(folder / "assets/lab.css", style)
     return display_extension(m, folder)
 
 
@@ -238,6 +244,8 @@ def build(path, player=None, refresh=False):
         roster = []
         rows = []
         narrow = bool(player and (folder / "index.html").exists() and (out / "overview.json").exists())
+        if narrow and not (folder / "experience.html").is_file():
+            narrow = False
         for i, p in enumerate(m["players"]):
             pid = clean_id(p["id"])
             if narrow and pid != player:
@@ -273,10 +281,12 @@ def build(path, player=None, refresh=False):
             compart.enrich(path, m, z, options)
             if extra and hasattr(extra, "supplements"):
                 z["supplements"] = extra.supplements(path, z)
+            scores = publish(path, m, z, rows, extra, refresh)
             index = index_data(path, m, z, rows, extra)
             content = extra.show(z, index["labels"]) if extra and hasattr(extra, "show") else ""
-            page = render(z, m, status, reg, index, options, content)
-            markdown = md(z, m, options, extra)
+            page = render(z, m, status, reg, index, options, content, inline_section(scores))
+            title, rest = md(z, m, options, extra).split("\n", 1)
+            markdown = title + "\n\n" + md_section(scores) + rest
             write_csv(out / "players.csv", slim(roster))
             write_csv(out / "episodes.csv", slim(rows))
             write_csv(out / "cohorts.csv", z["curves"]["cells"])
@@ -309,6 +319,7 @@ def build(path, player=None, refresh=False):
             players=len(roster),
             episodes=len(rows),
             html=str(answer),
+            experience=str(folder / "experience.html"),
             summary=str(folder / "SUMMARY.md"),
             aggregate_refreshed=not narrow,
             analysis=str(out / "overview.json"),

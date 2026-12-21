@@ -75,6 +75,12 @@ def drive(path, m, workers, godot, resuming):
                 data = prior["outcome"]
                 if not data["ok"]:
                     raise ValueError("invalid completion")
+                from .experience import needs_build
+
+                if needs_build(path):
+                    from .report import build
+
+                    build(path)
                 checked = audit(path, deep=plan["deep"])
                 for suite in plan["suites"]:
                     if checked["controls"]["agent-" + suite]["pending"]:

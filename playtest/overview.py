@@ -647,9 +647,9 @@ def evidence(z, m, status, registry):
     return body + "</div></section>"
 
 
-def render(z, m, status, registry, index, opts, extension=""):
+def render(z, m, status, registry, index, opts, extension="", scores=""):
     names = index["labels"]
-    main = overview(z, m) + filters(index) + opportunities(z) + extension + challenge(z, names)
+    main = overview(z, m) + scores + filters(index) + opportunities(z) + extension + challenge(z, names)
     main += (
         contrasts(z, names) + retention(z) + risks(z, opts, names) + evidence(z, m, status, registry)
     )
@@ -657,6 +657,7 @@ def render(z, m, status, registry, index, opts, extension=""):
     return frame(
         z["project"] + " / " + z["id"],
         [
+            ("#experience", "体验"),
             ("#filters", "筛选"),
             ("#players", "档案"),
             ("#insights", "玩法"),

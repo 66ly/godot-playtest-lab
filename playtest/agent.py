@@ -61,6 +61,8 @@ def plug(m):
 
 
 def brief(path):
+    from .experience import briefing
+
     path = exp_path(path)
     m = load(path / "manifest.json")
     z = load(path / "analysis/overview.json")
@@ -128,6 +130,7 @@ def brief(path):
         custom.update(extra.evidence(path, z))
     return dict(
         ok=True,
+        experience=briefing(path, z),
         additional_studies=extras(path, m),
         adapter_details=custom,
         experiment=z["id"],

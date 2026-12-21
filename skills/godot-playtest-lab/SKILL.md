@@ -1,6 +1,6 @@
 ---
 name: godot-playtest-lab
-description: 通过本地脚本和真实 Godot 项目做玩家体验建模、重复试玩、配对对照和中文诊断。用户说“帮我试玩某个文件夹的游戏”“用数学模型系统给我试玩报告”、追问模拟玩家在第几局卡住、想核对学习和策略深度、或需要比较两个本地 Godot 版本时使用。Use for offline Godot playtesting, longitudinal simulation, local A/B comparisons and evidence-based review of a specific run or decision.
+description: 通过本地脚本和真实 Godot 项目做玩家体验建模、重复试玩、配对对照和中文诊断。用户说“帮我试玩某个文件夹的游戏”“用数学模型系统给我试玩报告”、询问体验维度得分、重玩趋势、玩家偏好和改动建议，追问模拟玩家在第几局卡住、想核对学习和策略深度、或需要比较两个本地 Godot 版本时使用。Use for offline Godot playtesting, longitudinal simulation, local A/B comparisons and evidence-based review of a specific run or decision.
 ---
 
 # 用原游戏完成可重放的试玩
@@ -46,5 +46,11 @@ python3 "$LAB/lab.py" replay --experiment "$EXP" --run "$RUN" --decision "$D" --
 - 版本对比只在底层规则版本或一个配置因素变化、身份和种子同源时用 `compare --a "$A" --b "$B"`。不要切换用户工作区。需要后续真人校准时读 `$LAB/docs/feedback.md`。可使用 `survey` 制作按顺序配平的本地填写页，`collect` 整理自愿提供的回答，或使用 `$LAB/templates/human_feedback.csv` 导入。默认问卷只供演示。保留平局与无偏好，真人和合成数据隔离。校准时按人和内容交叉检查分组，不从模拟值编造反馈。
 
 ## 给用户报告
+
+交付试玩结果时，先读 `brief.experience`。如果 `available` 为假，执行 `python3 "$LAB/lab.py" report --experiment "$EXP" --all`，用旧日志补齐报告，再运行 `audit` 和 `brief`。新实验由 `play` 自动生成。外部路径以 `experience.files` 为准。完整报告请给出以下内容。
+
+- 链接到 `report/experience.html`、首页的「主要发现与建议」和 `report/SUMMARY.md`。用“维度、模拟分、诊断”三列列出成长感、爽感、自主感、策略深度、发现感、挑战感、挫败风险和重玩意愿。直接取 `scores`，保留缺失原因。重玩意愿标为待校准。不要把强制重开或模型主动继续的次数当成真人意愿。
+- 读 `trend`、`within_run` 和 `groups[].contrasts`，依次回答重玩时新发现如何变化、局内升级与跨局学习有何差别、多想一步对哪些水平的玩家更有用。附样本量与胜率差，说明不确定性。配对分数的 50 代表持平，胜率差用百分点。若 `gaps` 列出限制，解释缺的证据，不用其他项目的结论补空白。
+- 读 `findings` 和逐人 JSON，把“观察、其他可能解释、下一版只改什么、怎么判断有效”留在报告内。展示有差异的玩法偏好组和个人回放。分组接近时也照实说明。偏好预先指定，行为推测不能写成真人评语。计算说明见实验室目录的 `docs/experience.md`。
 
 用用户的语言说明实测范围、版本、样本与限制。给出本地交互 HTML、Markdown 和数据表链接。先回答最初的设计问题，再列出最有证据的互动与最多五个值得验证的问题。每个判断对应一条可重放的“身份 → 局 → 观察 → 选择 → 实际后果 → 下一局变化”链，列出条件分母、反例、受损群体与最小验证。将事实、行为解释、潜在体验风险和已校准的真人结论区分开。未经真人校准不得声称真实乐趣概率、成瘾或留存。解释由外部 Agent 负责，数值由脚本读取。没有另行委托时只提建议，保持游戏原状。

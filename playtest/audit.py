@@ -190,6 +190,8 @@ def audit_branches(path, z, deep):
 
 
 def audit(path, deep=False):
+    from .experience import audit_report
+
     path = Path(path).resolve()
     out = path / "analysis"
     book = path / "report"
@@ -407,5 +409,6 @@ def audit(path, deep=False):
             plan_hash=m["plan_hash"],
             measurement_hash=version,
         )
+        result["experience"] = audit_report(path, z)
         dump(path / "verification" / ("audit-deep.json" if deep else "audit.json"), result)
         return result
